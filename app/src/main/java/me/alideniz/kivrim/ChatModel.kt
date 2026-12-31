@@ -18,7 +18,8 @@ enum class Stage { EMPTY, LOADING, READY, GENERATING }
 data class Screen(
     val name: String = "Model seç", val stage: Stage = Stage.EMPTY,
     val turns: List<Turn> = emptyList(), val error: String? = null,
-    val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null
+    val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null,
+    val transfer: String? = null
 )
 
 class ChatModel(private val app: Application) : AndroidViewModel(app) {
@@ -30,7 +31,22 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
     private val label = File(app.noBackupFilesDir, "model.txt")
     private var job: Job? = null
 
-    init { if (saved.exists()) load(null) }
+    init {
+        viewModelScope.launch(worker) { File(app.noBackupFilesDir,"incoming.part").delete() }
+        if (saved.exists()) load(null)
+    }
+
+    private fun progress(): (Long, Long) -> Unit {
+        var previous = 0L
+        return { n, total ->
+            val now = SystemClock.elapsedRealtime()
+            if (now - previous >= 150 || n == total) {
+                previous = now
+                val label = if (total>0) "${bytesLabel(n)} / ${bytesLabel(total)}" else bytesLabel(n)
+                data.update { it.copy(transfer=label, progress=if(total>0) (n.toFloat()/total).coerceIn(0f,1f) else null) }
+            }
+        }
+    }
 
     private suspend fun importModel(uri: Uri, tmp: File): String {
         val resolver = app.contentResolver
@@ -42,61 +58,64 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 if (!it.isNull(1)) size = it.getLong(1)
             }
         }
-        val reserve = 128L * 1024 * 1024
-        check(size < saved.parentFile!!.usableSpace - reserve) { "space" }
-        val ctx = currentCoroutineContext()
+        val ctx=currentCoroutineContext()
+        val report=progress()
         checkNotNull(resolver.openInputStream(uri)).use { input ->
-            tmp.outputStream().buffered().use { out ->
-                val magic = ByteArray(4)
-                java.io.DataInputStream(input).readFully(magic)
-                check(magic.decodeToString()=="GGUF") { "gguf" }
-                out.write(magic)
-                val buf = ByteArray(1024*1024)
-                var total = 4L
-                while (true) {
-                    ctx.ensureActive()
-                    val n = input.read(buf)
-                    if (n < 0) break
-                    check(tmp.usableSpace > reserve) { "space" }
-                    out.write(buf,0,n)
-                    total += n
-                    if (size > 0) data.update { it.copy(progress = (total.toFloat()/size).coerceIn(0f,1f)) }
-                }
-                check(size <= 0 || total == size) { "gguf" }
-            }
+            copyChecked(input,tmp,size,null) { n -> ctx.ensureActive(); report(n,size) }
         }
         return name
     }
 
-    fun load(uri: Uri?) {
-        if (state.value.stage !in listOf(Stage.EMPTY, Stage.READY)) return
-        data.value = Screen(name="Model yükleniyor",stage=Stage.LOADING)
-        job = viewModelScope.launch(worker) {
-            val tmp = File(app.noBackupFilesDir, "incoming.part")
+    @OptIn(DelicateCoroutinesApi::class,ExperimentalCoroutinesApi::class)
+    fun load(uri: Uri?, remote: Weights? = null) {
+        val before=state.value
+        if (before.stage !in listOf(Stage.EMPTY, Stage.READY)) return
+        val replacing=uri!=null || remote!=null
+        val title=when {
+            remote!=null -> "Model indiriliyor"
+            uri!=null -> "Model kopyalanıyor"
+            else -> "Model açılıyor"
+        }
+        data.value=Screen(name=title,stage=Stage.LOADING,transfer=if(replacing) "Hazırlanıyor…" else null)
+        job=viewModelScope.launch(worker,start=CoroutineStart.ATOMIC) {
+            val tmp=File(app.noBackupFilesDir,"incoming.part")
+            var switched=false
             try {
                 tmp.delete()
-                val name = if (uri != null) importModel(uri,tmp)
-                    else if (label.exists()) label.readText() else "Yerel model"
-                data.update { it.copy(progress=null) }
                 ensureActive()
-                val then = SystemClock.elapsedRealtime()
-                engine.load(if (uri!=null) tmp else saved)
+                val name=when {
+                    remote!=null -> {
+                        Hub.download(remote,tmp,progress())
+                        remote.name.dropLast(5)
+                    }
+                    uri!=null -> importModel(uri,tmp)
+                    label.exists() -> label.readText()
+                    else -> "Yerel model"
+                }
+                data.update { it.copy(progress=null,transfer=null,name="Model açılıyor") }
                 ensureActive()
-                if (uri != null) {
+                switched=true
+                val then=SystemClock.elapsedRealtime()
+                engine.load(if(replacing) tmp else saved)
+                ensureActive()
+                if(replacing) {
                     android.system.Os.rename(tmp.path,saved.path)
-                    label.writeText(name)
+                    runCatching { label.writeText(name) }.onFailure { label.delete() }
                 }
                 data.value=Screen(name,Stage.READY,loadMs=SystemClock.elapsedRealtime()-then)
-            } catch (e: CancellationException) {
-                data.value=Screen(error="Yükleme durduruldu.")
-                throw e
-            } catch (e: Exception) {
-                engine.close()
-                data.value=Screen(error=when(e.message) {
-                    "space" -> "Modeli kopyalamak için yeterli boş alan yok."
-                    "gguf" -> "Tek dosyalı, eksiksiz bir GGUF modeli seç."
+            } catch(e: Exception) {
+                val message=when {
+                    !isActive -> "İşlem iptal edildi."
+                    e is HubError -> e.message
+                    e.message=="space" -> "Model için yeterli boş alan yok."
+                    e.message=="gguf" || e is java.io.EOFException -> "Tek dosyalı, eksiksiz bir GGUF modeli seç."
+                    !switched && remote!=null -> "İndirme tamamlanamadı. Bağlantını kontrol edip yeniden dene."
                     else -> "Model açılamadı. Sohbet şablonu olan daha küçük bir GGUF dene."
-                })
+                }
+                val restored = !switched || (before.stage==Stage.READY && saved.exists() &&
+                    runCatching { engine.load(saved) }.isSuccess)
+                data.value=if(restored) before.copy(error=message) else Screen(error=message)
+                if(e is CancellationException) throw e
             } finally { tmp.delete() }
         }
     }

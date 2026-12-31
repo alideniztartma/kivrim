@@ -35,6 +35,11 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.1.13356709" "cmake;3.22.1"
       - name: Debug APK
         run: gradle --no-daemon testDebugUnitTest assembleDebug
+      - name: Hugging Face API and ranged GGUF check
+        continue-on-error: true
+        env:
+          KIVRIM_HUB_CHECK: "1"
+        run: gradle --no-daemon testDebugUnitTest --tests "*HubTest.optionalPublicHubCheck" --info
       - uses: actions/upload-artifact@v4
         with:
           name: kivrim-arm64-debug

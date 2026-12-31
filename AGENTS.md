@@ -11,7 +11,7 @@ Kullanıcıyla ve proje belgelerinde Türkçe iletişim kur. Ürün adı **Kıvr
 
 - Koyu zemin, nane yeşili vurgu, sohbet odaklı açılış ve kısa hareketler korunur. [Tasarım](docs/TASARIM.md) belgesine bak.
 - Öncelik çevrimdışı yerel model, kod yazdırma ve akıcı yanıt. PocketPal ile karşılaştırma aynı GGUF ve aynı cihazda yapılır. Testleri hızlandırmak için üretilmiş örnek metni model yanıtı gibi gösterme.
-- Varsayılan APK internet izni içermez. Model, sohbet, bilgisayar anahtarı, gerçek bildirim, kullanıcı ekran görüntüsü veya imza dosyası commit etme. Kişisel verileri loglara ve CI çıktısına yazma.
+- İnternet izni yalnızca kullanıcının başlattığı Hugging Face arama ve indirme akışı içindir. Yerel modele veri gönderimi cihazda kalır. Model, sohbet, bilgisayar anahtarı, gerçek bildirim, kullanıcı ekran görüntüsü veya imza dosyası commit etme. Kişisel verileri loglara ve CI çıktısına yazma.
 - Android arayüzü `app/src/main/java/me/alideniz/kivrim` içinde. Model yaşam döngüsü ChatModel, JNI sınırı Engine.kt ve cpp/bridge.cpp içindedir. JNI çağrılarını tek iş parçacığında tut. Belleği üretim devam ederken serbest bırakma.
 - Model çıktısı yürütülebilir uygulama komutu değildir. Araçlar eklenirken izin ve kullanıcının açık onayını uygulama katmanında doğrula. Modelin “tamamladım” demesi işlem sonucu değildir.
 
