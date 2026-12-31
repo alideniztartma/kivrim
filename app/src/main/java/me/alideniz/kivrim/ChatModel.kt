@@ -117,7 +117,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             data.update { it.copy(turns=emptyList(),stats=null,error=null) }
         }
     }
-    @OptIn(ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
     fun send(input: String, code: Boolean) {
         val before = data.value
         if (before.stage != Stage.READY || input.isBlank()) return

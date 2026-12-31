@@ -55,7 +55,6 @@ extern "C" JNIEXPORT jlong JNICALL ENTRY(open)(JNIEnv *e, jobject, jbyteArray pa
         auto s = std::make_unique<Session>();
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 0;
-        mp.use_mmap = true;
         s->model = llama_model_load_from_file(bytes(e,path).c_str(),mp);
         if (!s->model || !llama_model_chat_template(s->model,nullptr)) throw std::runtime_error("model");
         auto cp = llama_context_default_params();
