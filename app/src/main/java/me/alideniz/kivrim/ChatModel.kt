@@ -112,7 +112,10 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
     }
     fun stop() { job?.cancel() }
     fun clear() {
-        if (state.value.stage==Stage.READY) data.update { it.copy(turns=emptyList(),stats=null,error=null) }
+        if (state.value.stage==Stage.READY) {
+            viewModelScope.launch(worker) { engine.clearContext() }
+            data.update { it.copy(turns=emptyList(),stats=null,error=null) }
+        }
     }
     @OptIn(ExperimentalCoroutinesApi::class)
     fun send(input: String, code: Boolean) {

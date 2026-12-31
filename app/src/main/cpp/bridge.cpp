@@ -138,3 +138,11 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENTRY(next)(JNIEnv *e,jobject,jlong h) {
 extern "C" JNIEXPORT void JNICALL ENTRY(close)(JNIEnv*, jobject, jlong h) {
     delete reinterpret_cast<Session*>(h);
 }
+
+extern "C" JNIEXPORT void JNICALL ENTRY(reset)(JNIEnv *e, jobject, jlong h) {
+    try {
+        auto& s = get(h);
+        s.reset();
+        s.prompt.clear();
+    } catch (...) { fail(e,"reset"); }
+}

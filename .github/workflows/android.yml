@@ -27,6 +27,7 @@ jobs:
       - name: Core
         run: |
           python3 tests/check_fixture.py
+          python3 -m unittest discover -s tests
           g++ -std=c++17 -Iapp/src/main/cpp tests/reuse.cpp -o /tmp/reuse
           /tmp/reuse
       - name: Android SDK

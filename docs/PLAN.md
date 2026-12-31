@@ -1,0 +1,21 @@
+# Yol haritası
+
+## İlk hedef • Yerel sohbet ve kod
+
+- [x] Kaynak iskeleti, tek GGUF modeli, kod modu, akış ve iptal yolları.
+- [x] Karşılaştırma aracı, sentetik testler ve ölçüm şablonu.
+- [ ] Android derlemesinin ardından fiziksel cihazda GGUF yükle, uçak modunda kod üret ve kopyala.
+- [ ] PocketPal karşılaştırması yap. Özellikle uzun kod, ikinci soru, pil ve bellek kullanımına bak.
+- [ ] Türkçe metin ve kod için model uyumluluk tablosunu gerçek sonuçlarla doldur. Uzun konuşmada arayüzü profille.
+
+## Sonraki aşamalar
+
+1. Sohbetin kullanıcı tercihiyle yerel saklanması, geçmişi temizleme ve model kataloğu. Bellekte tek model tut.
+2. Görev aracı olarak ilk takvim önerisi. Model konuyu ve süreyi çıkarsın. Kotlin gerçek meşgul aralıklarından boşluk hesaplasın. İzin yoksa boşluk uydurma. Düzenlenebilir kartı göster. Kullanıcı eklemeye dokunursa son kontrolü yapıp Android Takvim ekranına aktar. Kayıt doğrulanmadan “eklendi” deme.
+3. Onaylı rutinler. Sabah özeti, çalışma saati önerisi ve erteleme. Kesin saat gerekmeyen işleri WorkManager ile planla. Zamanı geçmiş önerileri yeniden hesapla.
+4. Görülebilen ve silinebilen tercihler, seçili PDF’lerden kaynaklı cevaplar, çevrimdışı ses. Her yetenek ayrı kapatılabilsin.
+5. LiteRT-LM ve Gemma karşılaştırması. Bilge ailesi dahil uyumlu yerel modeller için sohbet, kod ve araç doğruluğunu ayrı değerlendir. Android entegrasyonlarını kullanıcı izinlerine göre genişlet.
+
+## Takvim kabul testi
+
+[TR-30](Asistan-TR-30.json) kurgusal bir takvim ve 30 senaryo içerir. 20 günlük örnek için önerilen ilk eşik 18 doğru, 10 kritik durum için 10 doğrudur. Çift tıklama, izin reddi, hatalı süre, iptal, çakışma ve desteklenmeyen araç çağrıları kapsanır. Beklenen cevapları modele verme. Bugünkü Python kontrolü sadece veri ve saat hesabını doğrular.

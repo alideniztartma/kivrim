@@ -1,0 +1,22 @@
+# Koyu sohbet ekranı
+
+Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşili katlanmış bir şerit simgesidir. Odak her zaman konuşmadadır.
+
+| Öğe | Uygulama |
+| --- | --- |
+| Zemin ve mesaj | #101213 ve #282A2C |
+| Ana vurgu | #A2E8CC |
+| Metin | #F6F8F7 ve #C0C4C4 |
+| Başlık | Model adı, yükleme ve çalışma durumu |
+| Mesajlar | Kullanıcı balonu sağda, asistan açık zeminsiz solda |
+| Alt alan | Kod modu, büyüyen giriş, gönder veya durdur |
+| Model ayarları | Aşağıdan açılan panel |
+
+## Hareket
+
+- Logo ilk girişte hafif dönerek ve büyüyerek yerleşir. Sürekli döngü yok.
+- Durum geçişleri, mesaj girişi, kod modu rengi ve klavyeye uyumlu yazı alanı kısa tutulur. Üretimde her sözcüğü ayrıca canlandırma.
+- Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme.
+- Fiziksel cihazda Android animasyon ölçeği 0 ve 1, büyük yazı, ekran döndürme, TalkBack, uzun kod satırları ve açık klavye test edilecek.
+
+İlk tasarımdaki kişisel selamlama yerine genel metin kullanılır. Takvim kartı yalnızca doğrulanmış veri geldiğinde eklenecek. Mikrofon ve ses dalgası işlevleri hazır olduğunda görünür olacak.

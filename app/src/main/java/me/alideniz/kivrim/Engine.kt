@@ -12,12 +12,14 @@ internal object Native {
     external fun prepare(handle: Long, messages: Array<ByteArray>): Int
     external fun prefill(handle: Long): Boolean
     external fun next(handle: Long): ByteArray?
+    external fun reset(handle: Long)
     external fun close(handle: Long)
 }
 
 data class Stats(val firstMs: Long, val count: Int, val rate: Double, val capped: Boolean)
 
 interface Engine : AutoCloseable {
+    fun clearContext()
     fun load(file: File)
     suspend fun reply(turns: List<String>, onText: (String) -> Unit): Stats
 }
@@ -25,6 +27,7 @@ interface Engine : AutoCloseable {
 // Only accessed on one dedicated dispatcher. Cancellation is polled between batches/tokens.
 class GgufEngine : Engine {
     private var handle = 0L
+    override fun clearContext() { if (handle != 0L) Native.reset(handle) }
     override fun close() {
         if (handle != 0L) Native.close(handle)
         handle = 0L

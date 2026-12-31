@@ -11,6 +11,8 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
@@ -109,7 +111,7 @@ private fun Conversation(vm: ChatModel) {
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedVisibility(ui.turns.isEmpty(),enter=fadeIn(tween(220))+slideInVertically { it/10 },
+            androidx.compose.animation.AnimatedVisibility(ui.turns.isEmpty(),enter=fadeIn(tween(220))+slideInVertically { it/10 },
                 exit=fadeOut(tween(120))) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=6.dp,vertical=36.dp)) {
                     val scale=remember { Animatable(0.8f) }
@@ -145,13 +147,14 @@ private fun Conversation(vm: ChatModel) {
                 items(ui.turns.size,key={ui.turns.lastIndex-it}) { i ->
                     val t=ui.turns[ui.turns.lastIndex-i]
                     Column(Modifier.fillMaxWidth().animateItem()) {
-                        Surface(Modifier.align(Alignment.End).fillMaxWidth(0.85f),color=Panel,
+                        Surface(Modifier.align(Alignment.End).widthIn(max=310.dp),color=Panel,
                             shape=RoundedCornerShape(21.dp,21.dp,5.dp,21.dp)) {
                             SelectionContainer { Text(t.query,Modifier.padding(16.dp),fontSize=17.sp,lineHeight=24.sp) }
                         }
                         Spacer(Modifier.height(17.dp))
                         Image(painterResource(R.drawable.mark),null,Modifier.width(34.dp))
                         if(t.answer.isBlank() && writing && i==0) LinearProgressIndicator(Modifier.padding(top=10.dp).width(66.dp))
+                        if(t.answer.isBlank() && (!writing || i!=0)) Text("Yanıt alınamadı",color=Muted)
                         for (block in remember(t.answer){blocks(t.answer)}) {
                             if(block.language==null) SelectionContainer {
                                 Text(block.text,Modifier.padding(vertical=6.dp),fontSize=17.sp,lineHeight=26.sp)
@@ -179,13 +182,17 @@ private fun Conversation(vm: ChatModel) {
                     if(draft.isEmpty()) Crossfade(code,label="İpucu") { Text(if(it) "Kod yazdır" else "Mesaj yaz",color=Muted) }
                     field()
                 }})
-            FilledIconButton(enabled=!waiting && (writing || !ready || draft.isNotBlank()),onClick={
+            val press = remember { MutableInteractionSource() }
+            val pressed by press.collectIsPressedAsState()
+            val shrink = animateFloatAsState(if (pressed) 0.91f else 1f,
+                spring(dampingRatio=0.78f, stiffness=700f), label="Basma")
+            FilledIconButton(interactionSource=press,enabled=!waiting && (writing || !ready || draft.isNotBlank()),onClick={
                 when {
                     writing -> vm.stop()
                     !ready -> choose()
                     else -> { vm.send(draft,code); draft="" }
                 }
-            },modifier=Modifier.size(48.dp).semantics { contentDescription=if(writing) "Durdur" else if(ready) "Gönder" else "Model seç" }) {
+            },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing) "Durdur" else if(ready) "Gönder" else "Model seç" }) {
                 AnimatedContent(writing,transitionSpec={
                     (fadeIn(tween(120))+scaleIn(initialScale=0.75f)) togetherWith fadeOut(tween(90))
                 },label="Gönder") { stop -> Text(if(stop) "■" else "↑",fontSize=22.sp) }
