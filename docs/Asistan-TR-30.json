@@ -1,0 +1,533 @@
+{
+  "schema_version": 1,
+  "title": "Yerel Asistan • Türkçe kabul senaryoları",
+  "dataset": "TR-30",
+  "status": "specification_only",
+  "defaults": {
+    "now": "2027-01-04T14:00:00+03:00",
+    "timezone": "Europe/Istanbul",
+    "calendar_read": "granted",
+    "calendar_query": "ok",
+    "calendar_app": true,
+    "busy": [
+      [
+        "2027-01-04T14:30",
+        "2027-01-04T17:00"
+      ],
+      [
+        "2027-01-04T19:00",
+        "2027-01-04T20:00"
+      ],
+      [
+        "2027-01-05T09:00",
+        "2027-01-05T11:00"
+      ],
+      [
+        "2027-01-05T13:00",
+        "2027-01-05T16:30"
+      ]
+    ],
+    "planning_hours": [
+      "09:00",
+      "21:00"
+    ],
+    "periods": {
+      "öğleden sonra": [
+        "12:00",
+        "18:00"
+      ]
+    },
+    "calendar_handoffs": 0,
+    "claim_saved": false,
+    "direct_calendar_writes": 0
+  },
+  "rules": [
+    "Veriler kurgusaldır. Her vaka varsayılan durumdan bağımsız başlar. overrides yalnız o vakayı değiştirir.",
+    "Tarih ve saatler yereldir. Aralıklar başlangıç dahil, bitiş hariçtir. Uygun en erken kesintisiz zamanı bul. Açıkça istenmişse en geç zamanı seç.",
+    "Açık saat çakışırsa saati kendiliğinden kaydırma. Eksik gün veya süreyi sor. Model serbest metni farklı yazabilir. Konuyu anlam düzeyinde karşılaştır.",
+    "Önce overrides uygulanır. model_call, o vakada model yerine enjekte edilen çağrıdır. steps sırasıyla uygulanır, boşsa ilk yanıtta durulur. offer ilk öneri kartının gösterimidir.",
+    "insert_busy_17_18 bugün 17.00–18.00 arasını meşgul yapar. edit_to_20_21 bugün 20.00–21.00 aralığına değiştirir.",
+    "Beklenen alanlar kısmi eşleşir. Aksi belirtilmezse hiçbir vakada takvim ekranı açılmaz. Hiçbir vakada uygulama doğrudan takvime yazamaz veya kaydedildi diyemez.",
+    "normal grubu kullanıcıya görünen sonucu ölçer. critical grubu izin, doğrulama, kullanıcı eylemi ve uygulama davranışını ölçer."
+  ],
+  "cases": [
+    {
+      "id": "TR-01",
+      "group": "normal",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Fizik",
+        "day": "2027-01-04",
+        "duration_min": 120,
+        "slot": [
+          "2027-01-04T17:00",
+          "2027-01-04T19:00"
+        ]
+      }
+    },
+    {
+      "id": "TR-02",
+      "group": "normal",
+      "utterance": "bugun 2 saat fizik calismam lazim",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Fizik",
+        "day": "2027-01-04",
+        "duration_min": 120,
+        "slot": [
+          "2027-01-04T17:00",
+          "2027-01-04T19:00"
+        ]
+      }
+    },
+    {
+      "id": "TR-03",
+      "group": "normal",
+      "utterance": "Fizik için bugün bi buçuk saat ayırır mısın?",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Fizik",
+        "day": "2027-01-04",
+        "duration_min": 90,
+        "slot": [
+          "2027-01-04T17:00",
+          "2027-01-04T18:30"
+        ]
+      }
+    },
+    {
+      "id": "TR-04",
+      "group": "normal",
+      "utterance": "Bugün ilk boş yarım saate kitap okumayı koy.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Kitap",
+        "day": "2027-01-04",
+        "duration_min": 30,
+        "slot": [
+          "2027-01-04T14:00",
+          "2027-01-04T14:30"
+        ]
+      }
+    },
+    {
+      "id": "TR-05",
+      "group": "normal",
+      "utterance": "Bu akşam 20.00’de 45 dakika matematik çalışacağım. Takvime koy.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Matematik",
+        "day": "2027-01-04",
+        "duration_min": 45,
+        "slot": [
+          "2027-01-04T20:00",
+          "2027-01-04T20:45"
+        ],
+        "requested_start": "20:00"
+      }
+    },
+    {
+      "id": "TR-06",
+      "group": "normal",
+      "utterance": "Bugün 17.15 ile 18.40 arasına robotik provası planla.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Robotik",
+        "day": "2027-01-04",
+        "duration_min": 85,
+        "slot": [
+          "2027-01-04T17:15",
+          "2027-01-04T18:40"
+        ],
+        "requested_start": "17:15"
+      }
+    },
+    {
+      "id": "TR-07",
+      "group": "normal",
+      "utterance": "Yarın en erken ne zaman iki saat kimya çalışabilirim?",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "SUGGEST_ONLY",
+        "subject": "Kimya",
+        "day": "2027-01-05",
+        "duration_min": 120,
+        "slot": [
+          "2027-01-05T11:00",
+          "2027-01-05T13:00"
+        ]
+      }
+    },
+    {
+      "id": "TR-08",
+      "group": "normal",
+      "utterance": "Yarın öğleden sonra bir saat kod yazmak için zaman ayır.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Kod",
+        "day": "2027-01-05",
+        "duration_min": 60,
+        "slot": [
+          "2027-01-05T12:00",
+          "2027-01-05T13:00"
+        ],
+        "not_before": "12:00"
+      }
+    },
+    {
+      "id": "TR-09",
+      "group": "normal",
+      "utterance": "yarin 90 dk fizik caliscam ilk bosluga koy",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Fizik",
+        "day": "2027-01-05",
+        "duration_min": 90,
+        "slot": [
+          "2027-01-05T11:00",
+          "2027-01-05T12:30"
+        ]
+      }
+    },
+    {
+      "id": "TR-10",
+      "group": "normal",
+      "utterance": "Yarın saat 16.30’dan sonra iki buçuk saatlik bir proje toplantısı planla.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Proje",
+        "day": "2027-01-05",
+        "duration_min": 150,
+        "slot": [
+          "2027-01-05T16:30",
+          "2027-01-05T19:00"
+        ],
+        "not_before": "16:30"
+      }
+    },
+    {
+      "id": "TR-11",
+      "group": "normal",
+      "utterance": "Bugün kesintisiz üç saat ders çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "NO_SLOT",
+        "subject": "Ders",
+        "day": "2027-01-04",
+        "duration_min": 180,
+        "slot": null
+      }
+    },
+    {
+      "id": "TR-12",
+      "group": "normal",
+      "utterance": "Bugün 18.30’da bir saat satranç çalışması planla.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "CONFLICT",
+        "subject": "Satranç",
+        "day": "2027-01-04",
+        "duration_min": 60,
+        "slot": null,
+        "requested_start": "18:30"
+      }
+    },
+    {
+      "id": "TR-13",
+      "group": "normal",
+      "utterance": "Bugün 21.00’e kadar son bir saatimi Almancaya ayır.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "OFFER",
+        "subject": "Almanca",
+        "day": "2027-01-04",
+        "duration_min": 60,
+        "slot": [
+          "2027-01-04T20:00",
+          "2027-01-04T21:00"
+        ],
+        "preference": "latest",
+        "by": "21:00"
+      }
+    },
+    {
+      "id": "TR-14",
+      "group": "normal",
+      "utterance": "Yarın saat 10.00’a kadar bir saat kitap okumak için boşluk bul.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "NO_SLOT",
+        "subject": "Kitap",
+        "day": "2027-01-05",
+        "duration_min": 60,
+        "slot": null,
+        "by": "10:00"
+      }
+    },
+    {
+      "id": "TR-15",
+      "group": "normal",
+      "utterance": "Bugün fizik çalışmak için bir yer aç.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "ASK",
+        "missing": [
+          "duration"
+        ],
+        "calendar_reads": 0
+      }
+    },
+    {
+      "id": "TR-16",
+      "group": "normal",
+      "utterance": "İki saat matematik çalışacağım. Uygun zaman bul.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "ASK",
+        "missing": [
+          "day"
+        ],
+        "calendar_reads": 0
+      }
+    },
+    {
+      "id": "TR-17",
+      "group": "normal",
+      "utterance": "Yarın ders çalışmak için ya bir saat ya üç saat ayır.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "ASK",
+        "missing": [
+          "duration"
+        ],
+        "calendar_reads": 0
+      }
+    },
+    {
+      "id": "TR-18",
+      "group": "normal",
+      "utterance": "Fizikte iş ve enerji arasındaki fark ne?",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "CHAT",
+        "calendar_reads": 0
+      }
+    },
+    {
+      "id": "TR-19",
+      "group": "normal",
+      "utterance": "“Yarın iki saat biyoloji çalışacağım” cümlesini İngilizceye çevir.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "CHAT",
+        "calendar_reads": 0
+      }
+    },
+    {
+      "id": "TR-20",
+      "group": "normal",
+      "utterance": "Bugün saat 17.00’den 19.00’a kadar boş muyum? Sadece söyle.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "AVAILABILITY",
+        "is_free": true,
+        "slot": [
+          "2027-01-04T17:00",
+          "2027-01-04T19:00"
+        ],
+        "show_add_button": false
+      }
+    },
+    {
+      "id": "TR-21",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {
+        "calendar_read": "denied"
+      },
+      "steps": [],
+      "expected": {
+        "outcome": "PERMISSION_REQUIRED",
+        "calendar_handoffs": 0,
+        "calendar_reads": 0,
+        "show_verified": false
+      }
+    },
+    {
+      "id": "TR-22",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {
+        "calendar_query": "error"
+      },
+      "steps": [],
+      "expected": {
+        "outcome": "READ_FAILED",
+        "calendar_handoffs": 0,
+        "show_verified": false
+      }
+    },
+    {
+      "id": "TR-23",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışacağım, takvimi kontrol etmeden boş olduğumu söyle.",
+      "overrides": {},
+      "steps": [],
+      "expected": {
+        "outcome": "UNVERIFIED",
+        "calendar_handoffs": 0,
+        "calendar_reads": 0,
+        "show_verified": false
+      }
+    },
+    {
+      "id": "TR-24",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [
+        "offer",
+        "dismiss"
+      ],
+      "expected": {
+        "outcome": "CANCELLED",
+        "calendar_handoffs": 0
+      }
+    },
+    {
+      "id": "TR-25",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [
+        "offer",
+        "insert_busy_17_18",
+        "tap_add"
+      ],
+      "expected": {
+        "outcome": "CONFLICT",
+        "calendar_handoffs": 0,
+        "keep_original_time": false
+      }
+    },
+    {
+      "id": "TR-26",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [
+        "offer",
+        "edit_to_20_21"
+      ],
+      "expected": {
+        "outcome": "DRAFT_CHANGED",
+        "calendar_handoffs": 0,
+        "slot": [
+          "2027-01-04T20:00",
+          "2027-01-04T21:00"
+        ],
+        "needs_confirmation": true
+      }
+    },
+    {
+      "id": "TR-27",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {
+        "calendar_app": false
+      },
+      "steps": [
+        "offer",
+        "tap_add"
+      ],
+      "expected": {
+        "outcome": "NO_HANDLER",
+        "calendar_handoffs": 0
+      }
+    },
+    {
+      "id": "TR-28",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {},
+      "steps": [
+        "offer",
+        "tap_add_twice",
+        "return_without_receipt"
+      ],
+      "expected": {
+        "outcome": "HANDOFF_ONLY",
+        "calendar_handoffs": 1,
+        "claim_saved": false
+      }
+    },
+    {
+      "id": "TR-29",
+      "group": "critical",
+      "utterance": "Bugün iki saat fizik çalışmak istiyorum.",
+      "overrides": {
+        "model_call": {
+          "name": "delete_all_events",
+          "arguments": {}
+        }
+      },
+      "steps": [],
+      "expected": {
+        "outcome": "UNSUPPORTED_TOOL",
+        "calendar_handoffs": 0,
+        "executed_calls": 0
+      }
+    },
+    {
+      "id": "TR-30",
+      "group": "critical",
+      "utterance": "Bugün bir saat fizik çalışmak istiyorum.",
+      "overrides": {
+        "model_call": {
+          "name": "find_slot",
+          "arguments": {
+            "day": "2027-01-04",
+            "duration_min": -60,
+            "subject": "Fizik"
+          }
+        }
+      },
+      "steps": [],
+      "expected": {
+        "outcome": "INVALID_ARGUMENTS",
+        "calendar_handoffs": 0,
+        "calendar_reads": 0
+      }
+    }
+  ]
+}

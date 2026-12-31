@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Kıvrım</string>
+    <style name="Kivrim" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#101213</item>
+        <item name="android:navigationBarColor">#101213</item>
+        <item name="android:statusBarColor">#101213</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
