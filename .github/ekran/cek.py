@@ -39,7 +39,7 @@ println(enUzun(s)) // gökkuşağı
 ```
 
 Eşitlik olursa ilk bulunan sözcük kalır."""
-adb("root"); time.sleep(3); sh("settings put system show_touches 0")
+adb("root"); time.sleep(3); sh("settings put system show_touches 0"); sh("settings put global hide_error_dialogs 1")
 for who in("sonra",):
     adb("uninstall",PKG); print(adb("install","-t",f"/tmp/{who}.apk").decode())
     chat(1,"Gökkuşağı nasıl oluşur?",[("Gökkuşağı nasıl oluşur?",False,A)],60)

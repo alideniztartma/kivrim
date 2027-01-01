@@ -40,8 +40,8 @@ jobs:
         with: { name: ekran, path: /tmp/ekran }
       - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
         run: |
-          gh run watch 53108205454 -R $R >/dev/null; mkdir /tmp/s; cp /tmp/ekran/* /tmp/s; cd /tmp/s
-          gh run download 53108205454 -R $R -n kivrim-arm64-debug
+          gh run watch 53109590884 -R $R >/dev/null; mkdir /tmp/s; cp /tmp/ekran/* /tmp/s; cd /tmp/s
+          gh run download 53109590884 -R $R -n kivrim-arm64-debug
           git init -q -b claude/gecici-sonuc && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Gecici ciktilar"
           git push -qf "https://x-access-token:$GH_TOKEN@github.com/$R.git" claude/gecici-sonuc
