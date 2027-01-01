@@ -240,7 +240,7 @@ private fun Conversation(vm: ChatModel) {
             }
             Welcome(ui.stage,ui.name,ui.temporary,ui.progress,ui.transfer,code,move,
                 {models(true)},{choose()},{vm.stop()})
-            AnimatedVisibility(visible=away && active,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=10.dp),
+            androidx.compose.animation.AnimatedVisibility(visible=away && active,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=10.dp),
                 enter=fadeIn()+scaleIn(initialScale=0.84f),exit=fadeOut()+scaleOut(targetScale=0.84f)) {
                 FilledIconButton(onClick={scope.launch { scroll.animateScrollToItem(0) }},
                     colors=IconButtonDefaults.filledIconButtonColors(containerColor=Panel,contentColor=Mint),
