@@ -96,7 +96,7 @@ fun Catalog(ui:Screen,vm:ChatModel,models:List<LocalModel>,tasks:List<Transfer>,
         removal?.let { target ->
             AlertDialog(onDismissRequest={removal=null},title={Text("Modeli sil?")},
                 text={Text(target.name+"\n\nUygulamadaki kopya silinecek. Diğer modeller korunur."+
-                    if(target.id==ui.active) " Bu sohbet de kapanacak." else "")},
+                    if(target.id==ui.active) " Sohbete başka bir modelle devam edebilirsin." else "")},
                 confirmButton={TextButton(onClick={vm.forget(target.id);removal=null}){Text("Sil")}},
                 dismissButton={TextButton(onClick={removal=null}){Text("Vazgeç")}})
         }

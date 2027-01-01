@@ -40,6 +40,11 @@ jobs:
           name: kivrim-arm64-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kivrim-ui-tests
+          path: app/build/ui-checks/*.png
+          if-no-files-found: warn
       - name: Linux JNI library for the optional model test
         if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[resume-test]')
         continue-on-error: true
