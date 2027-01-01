@@ -8,7 +8,8 @@ import kotlinx.coroutines.ensureActive
 
 internal object Native {
     init { System.loadLibrary("kivrim") }
-    external fun open(path: ByteArray, threads:Int, context:Int, gpu:Boolean): Long
+    external fun open(path: ByteArray, threads:Int, context:Int, gpu:Boolean, npu:Boolean=false): Long
+    external fun npuActive(handle:Long):Boolean
     external fun gpuActive(handle:Long):Boolean
     external fun prepare(handle: Long, messages: Array<ByteArray>, thinking:Int,
                          preset:ByteArray, retry:Boolean, instruction:ByteArray): Int
@@ -53,9 +54,9 @@ class GgufEngine : Engine {
     }
     override fun load(file:File, config:Performance):Performance {
         close()
-        handle=Native.open(file.absolutePath.encodeToByteArray(),config.threads,config.context,config.gpu)
+        handle=Native.open(file.absolutePath.encodeToByteArray(),config.threads,config.context,config.gpu,config.npu)
         check(handle!=0L)
-        actual=config.copy(gpu=Native.gpuActive(handle))
+        actual=config.copy(gpu=Native.gpuActive(handle),npu=Native.npuActive(handle))
         return actual
     }
     override suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, system:String, maxTokens:Int, onText: (String) -> Unit): Stats {
@@ -66,7 +67,7 @@ class GgufEngine : Engine {
             thinking,template.key.encodeToByteArray(),retry,system.encodeToByteArray())
         do { context.ensureActive() } while (Native.prefill(handle))
         val limit = minOf(maxTokens,actual.tokenLimit(size))
-        val buffer = ByteArrayOutputStream()
+        val buffer = ByteArrayOutputStream(2048)
         if(Native.thinkingPrefix(handle)) {
             val tag=if(Native.gemmaPrefix(handle)) "<|channel>thought\n" else "<think>"
             buffer.write(tag.encodeToByteArray())
@@ -76,6 +77,7 @@ class GgufEngine : Engine {
         var checked=false
         var first = 0L
         var last = 0L
+        var lastEmitted = -1
         var count = 0
         while (count+boundary < limit) {
             context.ensureActive()
@@ -100,13 +102,14 @@ class GgufEngine : Engine {
                 if (!text.endsWith('\uFFFD')) {
                     onText(text)
                     last = now
+                    lastEmitted = count
                 }
             }
         }
         val elapsed = SystemClock.elapsedRealtime() - first
         val answer = buffer.toString("UTF-8")
-        check(answer.isNotBlank()) { "empty" }
-        onText(answer)
+        check(count>0 && answer.isNotBlank()) { "empty" }
+        if(lastEmitted!=count) onText(answer)
         return Stats(first-start, count, (count-1)*1000.0/elapsed.coerceAtLeast(1), count+boundary>=limit,Native.templateName(handle),android.os.Debug.getPss(),boundary>0)
     }
 }

@@ -99,6 +99,13 @@ private fun Conversation(vm: ChatModel) {
     fun choose() = picker.launch(arrayOf("*/*"))
     var tasks by remember { mutableStateOf(false) }
     var performance by remember { mutableStateOf(false) }
+    var comparing by remember { mutableStateOf(false) }
+    LaunchedEffect(ui.stage,ui.speedReport) {
+        if(comparing && ui.stage==Stage.READY && ui.speedReport!=null) {
+            comparing=false
+            performance=true
+        } else if(ui.stage==Stage.EMPTY) comparing=false
+    }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var startHub by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf(false) }
@@ -242,7 +249,10 @@ private fun Conversation(vm: ChatModel) {
                             onClick={editing=ui.turns.lastIndex-i},modifier=Modifier.align(Alignment.End)) {
                             Text("Düzenle",fontSize=13.sp,color=Muted)
                         } else Spacer(Modifier.height(17.dp))
-                        if (t.model.isNotBlank()) Text(t.model,color=Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        if(t.model.isNotBlank()) Row(verticalAlignment=Alignment.CenterVertically) {
+                            Logo(21.dp)
+                            Text(t.model,Modifier.padding(start=7.dp),color=Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        }
                         if(t.thinking || t.notes.isNotBlank()) ThoughtSection(t)
                         if(!t.thinking && t.answer.isBlank() && writing && i==0) LinearProgressIndicator(Modifier.padding(top=10.dp).width(66.dp))
                         if(t.answer.isBlank() && (!writing || i!=0)) Text("Yanıt alınamadı",color=Muted)
@@ -251,9 +261,11 @@ private fun Conversation(vm: ChatModel) {
                                 Text(block.text,Modifier.padding(vertical=6.dp),fontSize=17.sp,lineHeight=26.sp)
                             } else CodeBlock(block)
                         }
-                        if(ready || writing && i!=0) TextButton(enabled=ready,
-                            onClick={vm.revise(ui.turns.lastIndex-i)}) {
-                            Text("↻  Yeniden oluştur",color=Mint,fontSize=13.sp)
+                        if(ready || writing && i!=0) Row(verticalAlignment=Alignment.CenterVertically) {
+                            if(t.answer.isNotBlank()) CopyAnswer(t.answer)
+                            TextButton(enabled=ready,onClick={vm.revise(ui.turns.lastIndex-i)}) {
+                                Text("Yeniden oluştur",color=Mint,fontSize=13.sp)
+                            }
                         }
                     }
                 }
@@ -281,13 +293,13 @@ private fun Conversation(vm: ChatModel) {
             }
         }
         ui.error?.let { Text(it,color=Color(0xFFFFC5AB),modifier=Modifier.padding(8.dp)) }
-        val rim by animateColorAsState(if(ui.temporary) Mint.copy(alpha=0.64f) else Color.Transparent,
+        val rim by animateColorAsState(when { ui.temporary -> Mint.copy(alpha=0.74f); code -> Mint.copy(alpha=.42f); else -> Color(0xFF393F40) },
             tween(220),label="Geçici sohbet çerçevesi")
-        Row(Modifier.fillMaxWidth().padding(bottom=10.dp).background(Panel,RoundedCornerShape(29.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom=12.dp).background(Color(0xFF1D2122),RoundedCornerShape(29.dp))
             .border(1.dp,rim,RoundedCornerShape(29.dp)).animateContentSize(spring(1f,560f)).padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val tint by animateColorAsState(if(code) Mint else Muted,tween(140),label="Kod rengi")
             IconToggleButton(checked=code,onCheckedChange={code=it},modifier=Modifier.semantics {contentDescription="Kod modu"}) {
-                Text("</>",color=tint,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
+                Text("</>",Modifier.background(if(code) Mint.copy(alpha=.12f) else Color.Transparent,RoundedCornerShape(12.dp)).padding(7.dp),color=tint,fontFamily=KivrimMono,fontSize=15.sp)
             }
             BasicTextField(value=draft,onValueChange={ if(it.length<=16000) draft=it },
                 textStyle=LocalTextStyle.current.copy(color=Color.White,fontSize=16.sp),maxLines=5,
@@ -349,7 +361,7 @@ private fun Conversation(vm: ChatModel) {
         vm.profile(it)
         settings=false
     }
-    if(performance) PerformanceSheet(ui,close={performance=false}) {
+    if(performance) PerformanceSheet(ui,close={performance=false},compare={performance=false;comparing=true;vm.compareSpeed(it)}) {
         performance=false
         vm.tune(it)
     }
@@ -411,26 +423,26 @@ private fun Welcome(stage:Stage,name:String,temporary:Boolean,progress:Float?,tr
     val intro=remember { Animatable(0.91f) }
     LaunchedEffect(Unit) { intro.animateTo(1f,spring(0.86f,255f)) }
     Layout(modifier=Modifier.fillMaxSize(),content={
-        Box(contentAlignment=Alignment.Center,modifier=Modifier.size(88.dp).graphicsLayer {
+        Box(contentAlignment=Alignment.Center,modifier=Modifier.size(108.dp).graphicsLayer {
             scaleX=intro.value; scaleY=intro.value; rotationZ=(intro.value-1f)*40
         }) {
             AnimatedContent(temporary,transitionSpec={
                 (fadeIn(tween(200))+scaleIn(tween(260,easing=Glide),initialScale=0.84f)) togetherWith
                     (fadeOut(tween(125))+scaleOut(tween(150),targetScale=0.88f))
             },label="Sohbet simgesi") { temp ->
-                if(temp) BubbleIcon(Mint,Modifier.size(70.dp)) else Logo(88.dp)
+                if(temp) BubbleIcon(Mint,Modifier.size(80.dp)) else Logo(108.dp)
             }
         }
         Crossfade(temporary,animationSpec=tween(185),label="Karşılama başlığı") { temp ->
-            Text(if(temp) "Geçici sohbet" else "Merhaba, ben Kıvrım",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,
-                fontSize=28.sp,lineHeight=34.sp,letterSpacing=(-0.6f).sp,
+            Text(if(temp) "Geçici sohbet" else "Kıvrım",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,
+                fontSize=if(temp) 32.sp else 44.sp,lineHeight=49.sp,letterSpacing=(-1.4f).sp,
                 textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis)
         }
         Column(Modifier.verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally) {
             Crossfade(when {
                 busy -> name
                 temporary -> "Bu sohbet geçmişe kaydedilmez."
-                stage==Stage.EMPTY -> "Başlamak için bir model seç."
+                stage==Stage.EMPTY -> "İlk modelini seç, cihazında çalıştır."
                 code -> "Nasıl bir kod yazalım?"
                 else -> "Bugün nasıl yardımcı olayım?"
             },animationSpec=tween(180),label="Karşılama açıklaması") { hint ->
@@ -448,27 +460,34 @@ private fun Welcome(stage:Stage,name:String,temporary:Boolean,progress:Float?,tr
                 }
             } else if(stage==Stage.EMPTY) {
                 Spacer(Modifier.height(22.dp))
-                Button(onClick=models,modifier=Modifier.heightIn(min=48.dp)) {Text("Hugging Face’ten indir")}
-                TextButton(onClick=local) {Text("Telefondan GGUF seç")}
+                ModelSources(models,local)
             }
         }
+        RibbonField(Modifier.fillMaxWidth().height(164.dp),temporary)
     }) { items,c ->
         val w=c.maxWidth
         val h=c.maxHeight
         val loose=c.copy(minWidth=0,minHeight=0)
-        val logo=items[0].measure(loose)
+        val field=items[3].measure(loose)
+        val edge=minOf(w,h/4,108.dp.roundToPx()).coerceAtLeast(0)
+        val logo=items[0].measure(loose.copy(maxWidth=edge,maxHeight=edge))
         val title=items[1].measure(loose)
-        val gap=12.dp.roundToPx()
+        val gap=6.dp.roundToPx()
         val body=items[2].measure(loose.copy(maxHeight=(h-logo.height-title.height-gap*2).coerceAtLeast(0)))
         val y=((h-logo.height-title.height-body.height-gap*2)/2).coerceAtLeast(0)
         val compact=36.dp.toPx()
         val compactLine=46.dp.toPx()
-        val textScale=minOf(17f/28f,compactLine/title.height.coerceAtLeast(1))
+        val textScale=minOf(if(temporary) 17f/32f else 17f/44f,compactLine/title.height.coerceAtLeast(1))
         // Phase is only observed at placement. Neither font shaping nor measurement
         // needs to run on each frame. Keep the same three child sizes to the end.
         layout(w,h) {
             val p=phase.value.coerceIn(0f,1f)
             fun mix(a:Float,b:Float)=a+(b-a)*p
+            if(p<.6f) field.placeRelativeWithLayer(0,y+(logo.height-field.height)/2) {
+                alpha=1f-p/.6f
+                scaleX=1f-p*.54f
+                scaleY=1f-p*.8f
+            }
             logo.placeRelativeWithLayer(0,0) {
                 transformOrigin=TransformOrigin(0f,0f)
                 translationX=mix((w-logo.width)/2f,0f)
@@ -486,6 +505,16 @@ private fun Welcome(stage:Stage,name:String,temporary:Boolean,progress:Float?,tr
                 translationY=-p*18.dp.toPx()
             }
         }
+    }
+}
+
+@Composable
+private fun CopyAnswer(answer:String) {
+    val clipboard=LocalClipboardManager.current
+    var copied by remember(answer) { mutableStateOf(false) }
+    LaunchedEffect(copied) { if(copied) { kotlinx.coroutines.delay(1300); copied=false } }
+    TextButton(onClick={clipboard.setText(AnnotatedString(answer));copied=true}) {
+        Text(if(copied) "Kopyalandı" else "Kopyala",color=Muted,fontSize=13.sp)
     }
 }
 

@@ -21,13 +21,17 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PerformanceSheet(ui:Screen,close:()->Unit,apply:(Performance)->Unit) {
+internal fun PerformanceSheet(ui:Screen,close:()->Unit,compare:(Performance)->Unit={},apply:(Performance)->Unit) {
     var value by remember(ui.active,ui.performance) { mutableStateOf(ui.performance) }
     ModalBottomSheet(onDismissRequest=close,containerColor=Base,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start=22.dp,end=22.dp,bottom=20.dp)) {
             Text("Performans",fontSize=24.sp,fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
             Text(ui.name,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp)
+            Text("Etkin  ·  "+ui.performance.device,color=Mint,fontSize=14.sp)
+            ui.speedReport?.let {
+                Text(it,Modifier.padding(top=12.dp),fontSize=13.sp,lineHeight=20.sp,color=Muted)
+            }
             ui.stats?.let { last ->
                 Spacer(Modifier.height(18.dp))
                 if(last.budgetReached) Text("Düşünme sınırında yanıta geçildi.",color=Mint,fontSize=13.sp)
@@ -50,10 +54,23 @@ internal fun PerformanceSheet(ui:Screen,close:()->Unit,apply:(Performance)->Unit
                 }
                 Switch(checked=value.gpu,onCheckedChange={value=value.copy(gpu=it)})
             }
-            Text("Bu oturumda en fazla 8 katman GPU’ya aktarılır. Destek bulunamazsa CPU kullanılır.",
+            if(BuildConfig.HTP) Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("NPU hızlandırma",fontWeight=FontWeight.Medium)
+                    Text("Deneysel  ·  Hexagon v79",color=Mint,fontSize=13.sp)
+                }
+                Switch(checked=value.npu,onCheckedChange={value=value.copy(npu=it)})
+            }
+            Text("Her hızlandırıcıya en fazla 8 katman ayrılır. Seçimler bu oturumda geçerli. Sürücü açılamazsa CPU ile devam edilir.",
                 color=Muted,fontSize=13.sp,lineHeight=19.sp,modifier=Modifier.padding(top=6.dp))
             Spacer(Modifier.height(24.dp))
-            Button(onClick={apply(value)},enabled=value!=ui.performance && ui.stage==Stage.READY,
+            if(value.gpu || value.npu) {
+                Button(onClick={compare(value)},enabled=ui.stage==Stage.READY,
+                    modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)) { Text("En hızlı ayarı bul") }
+                Text("CPU ve seçili seçenekler aynı kısa istekle ikişer kez denenir. Test birkaç dakika sürebilir. Yakın sonuçlarda CPU tercih edilir.",
+                    Modifier.padding(vertical=8.dp),color=Muted,fontSize=13.sp,lineHeight=19.sp)
+            }
+            OutlinedButton(onClick={apply(value)},enabled=value!=ui.performance && ui.stage==Stage.READY,
                 modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)) { Text("Modeli yeniden yükle") }
             TextButton(onClick={value=Performance()},modifier=Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Varsayılanlara dön")

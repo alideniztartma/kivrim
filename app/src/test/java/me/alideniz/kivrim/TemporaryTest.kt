@@ -67,6 +67,9 @@ class TemporaryTest {
         val screen=compose.onRoot().fetchSemanticsNode().boundsInRoot
         val button=open.fetchSemanticsNode().boundsInRoot
         assertTrue(button.center.x>screen.width*0.75f && button.center.y<screen.height*0.25f)
+        compose.onNodeWithText("Hugging Face’ten indir").assertIsDisplayed()
+        compose.onNodeWithText("Telefondan GGUF seç").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(1000)
         screenshot("home")
         open.performClick()
         val close=compose.onNodeWithContentDescription("Geçici sohbeti kapat")

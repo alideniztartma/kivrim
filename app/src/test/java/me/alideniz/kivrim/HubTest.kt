@@ -66,9 +66,10 @@ class HubTest {
                     assertEquals(test.size,tmp.length())
                     println("KIVRIM_RESUME_OK ${test.name} offset=$from bytes=${test.size}")
                     if(System.getenv("KIVRIM_JNI_CHECK")=="1") {
-                        val h=Native.open(tmp.absolutePath.encodeToByteArray(),2,2048,true)
+                        val h=Native.open(tmp.absolutePath.encodeToByteArray(),2,2048,true,true)
                         try {
                             assertFalse(Native.gpuActive(h))
+                            assertFalse(Native.npuActive(h))
                             val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()),0,byteArrayOf(),false,byteArrayOf())
                             assertTrue(n>0)
                             Native.thinkingPrefix(h)

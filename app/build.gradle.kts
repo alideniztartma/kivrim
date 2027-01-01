@@ -4,24 +4,30 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val snapdragon = providers.gradleProperty("kivrimHtp").orNull == "true"
 android {
     namespace = "me.alideniz.kivrim"
     compileSdk = 35
     ndkVersion = "28.1.13356709"
     defaultConfig {
         applicationId = "me.alideniz.kivrim"
-        minSdk = 28
+        minSdk = if (snapdragon) 34 else 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.0"
+        buildConfigField("boolean","HTP",snapdragon.toString())
+        versionCode = 8
+        versionName = if (snapdragon) "0.6.0-s25" else "0.6.0"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release") }
         }
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
-    buildFeatures { compose = true }
-    externalNativeBuild {
+    buildFeatures { compose = true; buildConfig = true }
+    if (snapdragon) {
+        sourceSets.getByName("main").jniLibs.srcDir("native")
+        packaging.jniLibs.useLegacyPackaging = true
+        packaging.jniLibs.keepDebugSymbols += "**/libggml-htp-*.so"
+    } else externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"

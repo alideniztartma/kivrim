@@ -1,11 +1,16 @@
 package me.alideniz.kivrim
 
-data class Performance(val threads:Int=4, val context:Int=4096, val gpu:Boolean=false) {
+data class Performance(val threads:Int=4, val context:Int=4096, val gpu:Boolean=false, val npu:Boolean=false) {
     init {
         require(threads in threadOptions && context in contexts)
     }
 
-    val device get() = if(gpu) "GPU + CPU" else "CPU"
+    val device get() = when {
+        gpu && npu -> "NPU + GPU + CPU"
+        npu -> "NPU + CPU"
+        gpu -> "GPU + CPU"
+        else -> "CPU"
+    }
     fun tokenLimit(prompt:Int):Int {
         require(prompt in 1..context-512)
         return minOf(2560,context-prompt)

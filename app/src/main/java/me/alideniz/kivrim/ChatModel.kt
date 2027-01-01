@@ -24,6 +24,7 @@ data class Screen(
     val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null,
     val transfer: String? = null, val active:String?=null,
     val chatId:String?=null, val title:String="", val template:Template=Template.AUTO,
+    val speedReport:String?=null,
     val temporary:Boolean=false, val performance:Performance=Performance(), val profile:ModelProfile=ModelProfile()
 )
 
@@ -171,9 +172,8 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 val key=prefs.getString("template-$id","")
                 val format=Template.entries.firstOrNull { it.key==key } ?: Template.AUTO
                 if(tuning!=null) prefs.edit().putString("speed-$id",actual.stored()).apply()
-                val notice=if(config.gpu && !actual.gpu)
-                    "GPU kullanılamadı. Model CPU ile açıldı." else null
-                data.value=before.copy(name=name,stage=Stage.READY,stats=null,error=notice,template=format,
+                val notice=if(config!=actual) "Seçilen hızlandırma açılamadı. Etkin işlemci grubu · ${actual.device}" else null
+                data.value=before.copy(name=name,speedReport=null,stage=Stage.READY,stats=null,error=notice,template=format,
                     performance=actual,profile=ModelProfile(prefs.getString("system-$id",null) ?: DEFAULT_SYSTEM,
                         Thinking.from(prefs.getString("mode-$id",null))),
                     loadMs=SystemClock.elapsedRealtime()-then,active=id)
@@ -195,6 +195,53 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             } finally { tmp.delete() }
         }
     }
+    @OptIn(DelicateCoroutinesApi::class)
+    fun compareSpeed(choice:Performance) {
+        val before=data.value
+        val id=before.active ?: return
+        if(before.stage!=Stage.READY) return
+        data.value=before.copy(stage=Stage.LOADING,name="Hız testi",stats=null,progress=null,
+            transfer="Hazırlanıyor",error=null,speedReport=null)
+        job=viewModelScope.launch(worker,start=CoroutineStart.ATOMIC) {
+            val file=store.weights(id)
+            var report="Ölçüm tamamlanamadı."
+            var next=before.performance
+            try {
+                val samples=measureSpeed(engine,file,choice,before.template,choice.gpu,choice.npu && BuildConfig.HTP) { step ->
+                    data.update { it.copy(transfer=step) }
+                }
+                ensureActive()
+                val winner=fastest(samples)
+                if(winner!=null && samples.any { !it.config.gpu && !it.config.npu }) {
+                    next=winner.config
+                    report=samples.joinToString("\n") {
+                        String.format(java.util.Locale("tr","TR"),"%s   %d ms  ·  %.1f token/sn",it.config.device,it.delayMs,it.rate)
+                    }
+                    if(samples.size< (if(choice.gpu) 2 else 1)*(if(choice.npu) 2 else 1))
+                        report+="\nBazı ayarlar açılamadı veya 32 token üretmedi."
+                } else report="CPU ölçümü tamamlanamadı. Önceki ayar korunuyor."
+            } catch(e:CancellationException) {
+                report="Hız testi iptal edildi."
+                throw e
+            } catch(_:Exception) {
+                report="Hız testi tamamlanamadı."
+            } finally {
+                // Restore a clean session even after cancellation or a failed driver.
+                val selected=if(isActive) next else before.performance
+                val restored=runCatching { engine.load(file,selected) }.getOrNull()
+                    ?: runCatching { engine.load(file,before.performance.copy(gpu=false,npu=false)) }.getOrNull()
+                if(restored==null) {
+                    engine.close()
+                    data.value=before.withoutModel().copy(error="Model yeniden açılamadı.")
+                } else {
+                    prefs.edit().putString("speed-"+id,restored.stored()).apply()
+                    data.value=before.copy(performance=restored,stats=null,loadMs=null,speedReport=report,
+                        error=if(selected!=restored) "Etkin işlemci grubu · ${restored.device}" else null)
+                }
+            }
+        }
+    }
+
     fun forget(id:String) {
         val before=data.value
         if (before.stage == Stage.LOADING || before.stage == Stage.GENERATING) return
