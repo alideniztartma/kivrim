@@ -41,7 +41,7 @@ jobs:
             ANDROID_TEST_REPO=https://maven-central.storage-download.googleapis.com/maven2 gradle --no-daemon testDebugUnitTest
           fi
       - name: Unsigned release APK
-        run: gradle --no-daemon assembleRelease -PkivrimPreview=${{ contains(github.event.head_commit.message, '[preview]') }}
+        run: gradle --no-daemon assembleRelease
       - name: Prepare local signing dependency
         if: contains(github.event.head_commit.message, '[sign-tool]')
         run: |
