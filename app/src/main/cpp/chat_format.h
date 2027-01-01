@@ -8,8 +8,13 @@
 #include <vector>
 
 namespace kivrim {
-inline std::string gemma4(const llama_chat_message *chat, int count, bool think) {
-    std::string out = think ? "<|turn>system\n<|think|>\n<turn|>\n" : "";
+inline std::string gemma4(const llama_chat_message *chat, int count, bool think, const std::string &system) {
+    std::string out;
+    if (think || !system.empty()) {
+        out="<|turn>system\n";
+        if (think) out+="<|think|>\n";
+        out+=system+"<turn|>\n";
+    }
     for (int i=0; i<count; ++i) {
         out += i%2 == 0 ? "<|turn>user\n" : "<|turn>model\n";
         out += chat[i].content;
@@ -31,10 +36,16 @@ class ChatFormat {
     std::string source, fallback, bos, eos;
     std::unique_ptr<jinja::program> program;
 
-    std::string render(const llama_chat_message *chat, int count, int thinking) const {
+    std::string render(const llama_chat_message *chat, int count, int thinking, const std::string &system) const {
         using namespace jinja;
         context ctx(source);
         auto messages = mk_val<value_array>();
+        if (!system.empty()) {
+            auto instruction=mk_val<value_object>();
+            instruction->insert("role",mk_val<value_string>(std::string("system")));
+            instruction->insert("content",mk_val<value_string>(system));
+            messages->push_back(instruction);
+        }
         for (int i=0; i<count; ++i) {
             auto msg = mk_val<value_object>();
             msg->insert("role",mk_val<value_string>(std::string(chat[i].role)));
@@ -46,6 +57,10 @@ class ChatFormat {
         ctx.set_val("bos_token",mk_val<value_string>(bos));
         ctx.set_val("eos_token",mk_val<value_string>(eos));
         if (thinking != 0) ctx.set_val("enable_thinking",mk_val<value_bool>(thinking > 0));
+        if (thinking>0 && source.find("reasoning_effort")!=std::string::npos) {
+            const std::string effort=thinking==1 ? "low" : thinking==2 ? "medium" : "high";
+            ctx.set_val("reasoning_effort",mk_val<value_string>(effort));
+        }
         runtime exec(ctx);
         return runtime::gather_string_parts(exec.execute(*program))->as_string().str();
     }
@@ -102,33 +117,59 @@ public:
         }
     }
 
-    // thinking: 0 keeps the template's default, +1 enables, -1 disables.
-    std::string format(const llama_chat_message *chat, int count, int thinking, const std::string &choice) {
+    bool gemmaChannel=false;
+
+    // Preserve system instructions when old turns are trimmed. If the template
+    // rejects system roles, retry with the instruction in the oldest retained user turn.
+    std::string format(const llama_chat_message *chat, int count, int thinking, const std::string &choice,
+                       const std::string &system) {
+        std::vector<llama_chat_message> merged(chat,chat+count);
+        std::string first;
+        if (!system.empty()) {
+            first=system+"\n\n"+chat[0].content;
+            merged[0].content=first.c_str();
+        }
+        gemmaChannel=false;
         std::string out;
         const auto &preset = choice.empty() ? fallback : choice;
         if (choice.empty() && program) {
-            try {
-                auto candidate=render(chat,count,thinking);
-                // Reject templates that silently skip the user's text (e.g. multimodal-only).
-                if (candidate.size()<=1024*1024 && candidate.find(chat[count-1].content)!=std::string::npos) {
+            for (int pass=0; pass<(system.empty()?1:2); ++pass) {
+                try {
+                    auto result=pass==0 ? render(chat,count,thinking,system) : render(merged.data(),count,thinking,"");
+                    if (result.size()>1024*1024 || result.find(chat[count-1].content)==std::string::npos ||
+                        (!system.empty() && result.find(system)==std::string::npos)) continue;
+                    if (preset=="gemma4" && thinking>0 && endsWith(result,"<|turn>model"))
+                        result+="<|channel>thought\n";
+                    gemmaChannel=endsWith(result,"<|channel>thought");
                     used="jinja";
-                    return candidate;
-                }
-            } catch (const std::exception &) { /* retry with the built-in formatter */ }
+                    return result;
+                } catch (const std::exception &) { /* try a user-only template */ }
+            }
         }
         if (preset=="gemma4") {
             used=preset;
-            return gemma4(chat,count,thinking>0);
+            gemmaChannel=thinking>0;
+            return gemma4(chat,count,thinking>0,system);
         }
+        // Prefer a separate system role when supported by a built-in formatter.
+        std::vector<llama_chat_message> roles(chat,chat+count);
+        if (!system.empty()) roles.insert(roles.begin(),llama_chat_message{"system",system.c_str()});
+        auto apply=[&](const std::string &name) {
+            auto prompt=builtIn(name,roles.data(),int(roles.size()));
+            if (!system.empty() && prompt.find(system)==std::string::npos)
+                prompt=builtIn(name,merged.data(),count);
+            return prompt;
+        };
         if (choice.empty() && !source.empty()) {
-            out=builtIn(source,chat,count);
+            out=apply(source);
             if (!out.empty()) { used="builtin"; return out; }
         }
         if (!preset.empty() && preset!="plain") {
-            out=builtIn(preset,chat,count);
+            out=apply(preset);
             if (!out.empty()) { used=preset; return out; }
         }
         used="plain";
+        if (!system.empty()) out="System: "+system+"\n";
         for(int i=0; i<count; ++i) {
             out += i%2 ? "Assistant: " : "User: ";
             out += chat[i].content;

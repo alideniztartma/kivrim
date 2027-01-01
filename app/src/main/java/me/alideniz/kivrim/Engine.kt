@@ -11,7 +11,9 @@ internal object Native {
     external fun open(path: ByteArray, threads:Int, context:Int, gpu:Boolean): Long
     external fun gpuActive(handle:Long):Boolean
     external fun prepare(handle: Long, messages: Array<ByteArray>, thinking:Int,
-                         preset:ByteArray, retry:Boolean): Int
+                         preset:ByteArray, retry:Boolean, instruction:ByteArray): Int
+    external fun gemmaPrefix(handle:Long):Boolean
+    external fun endThought(handle:Long,gemma:Boolean):Int
     external fun templateName(handle:Long):String
     external fun thinkingPrefix(handle: Long): Boolean
     external fun prefill(handle: Long): Boolean
@@ -32,12 +34,12 @@ fun templateLabel(key:String):String = when(key) {
     else -> Template.entries.firstOrNull { it.key==key }?.label ?: "Otomatik"
 }
 
-data class Stats(val firstMs: Long, val count: Int, val rate: Double, val capped: Boolean, val format:String, val pssKiB:Long)
+data class Stats(val firstMs: Long, val count: Int, val rate: Double, val capped: Boolean, val format:String, val pssKiB:Long, val budgetReached:Boolean)
 
 interface Engine : AutoCloseable {
     fun clearContext()
     fun load(file:File, config:Performance):Performance
-    suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, onText: (String) -> Unit): Stats
+    suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, system:String, maxTokens:Int=2560, onText: (String) -> Unit): Stats
 }
 
 // Only accessed on one dedicated dispatcher. Cancellation is polled between batches/tokens.
@@ -56,20 +58,26 @@ class GgufEngine : Engine {
         actual=config.copy(gpu=Native.gpuActive(handle))
         return actual
     }
-    override suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, onText: (String) -> Unit): Stats {
+    override suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, system:String, maxTokens:Int, onText: (String) -> Unit): Stats {
         val start = SystemClock.elapsedRealtime()
         val context = currentCoroutineContext()
-        val thinking = when(mode) { Thinking.AUTO -> 0; Thinking.ON -> 1; Thinking.OFF -> -1 }
+        val thinking = mode.level
         val size = Native.prepare(handle, turns.map { it.encodeToByteArray() }.toTypedArray(),
-            thinking,template.key.encodeToByteArray(),retry)
+            thinking,template.key.encodeToByteArray(),retry,system.encodeToByteArray())
         do { context.ensureActive() } while (Native.prefill(handle))
-        val limit = actual.tokenLimit(size)
+        val limit = minOf(maxTokens,actual.tokenLimit(size))
         val buffer = ByteArrayOutputStream()
-        if (Native.thinkingPrefix(handle)) buffer.write("<think>".encodeToByteArray())
+        if(Native.thinkingPrefix(handle)) {
+            val tag=if(Native.gemmaPrefix(handle)) "<|channel>thought\n" else "<think>"
+            buffer.write(tag.encodeToByteArray())
+        }
+        val budget=mode.budget(limit)
+        var boundary=0
+        var checked=false
         var first = 0L
         var last = 0L
         var count = 0
-        while (count < limit) {
+        while (count+boundary < limit) {
             context.ensureActive()
             val piece = Native.next(handle) ?: break
             buffer.write(piece)
@@ -77,8 +85,18 @@ class GgufEngine : Engine {
             count++
             if (count == 1) first = now
             // One UI change per ~40 ms. Wait for incomplete UTF-8 sequences.
-            if (now - last >= 40 || count == 1) {
-                val text = buffer.toString("UTF-8")
+            val checkBudget=!checked && budget!=null && count>=budget
+            if (now - last >= 40 || count == 1 || checkBudget) {
+                var text = buffer.toString("UTF-8")
+                if(checkBudget && !text.endsWith('\uFFFD')) {
+                    checked=true
+                    if(parseReply(text,true).thinking && count+32<limit) {
+                        val gemma=text.lastIndexOf("<|channel>thought")>text.lastIndexOf("<think>",ignoreCase=true)
+                        boundary=Native.endThought(handle,gemma)
+                        buffer.write((if(gemma) "\n<channel|>" else "\n</think>\n\n").encodeToByteArray())
+                        text=buffer.toString("UTF-8")
+                    }
+                }
                 if (!text.endsWith('\uFFFD')) {
                     onText(text)
                     last = now
@@ -89,6 +107,6 @@ class GgufEngine : Engine {
         val answer = buffer.toString("UTF-8")
         check(answer.isNotBlank()) { "empty" }
         onText(answer)
-        return Stats(first-start, count, (count-1)*1000.0/elapsed.coerceAtLeast(1), count==limit,Native.templateName(handle),android.os.Debug.getPss())
+        return Stats(first-start, count, (count-1)*1000.0/elapsed.coerceAtLeast(1), count+boundary>=limit,Native.templateName(handle),android.os.Debug.getPss(),boundary>0)
     }
 }

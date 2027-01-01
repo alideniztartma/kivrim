@@ -18,7 +18,7 @@ data class Turn(
 }
 
 fun contextFor(history: List<Turn>, current: Turn, withMode:Boolean=true): List<String> =
-    history.filter { it.complete }.takeLast(6).flatMap { listOf(it.prompt(false), it.answer) } + current.prompt(withMode)
+    history.asReversed().asSequence().filter { it.complete }.take(6).toList().asReversed().flatMap { listOf(it.prompt(false), it.answer) } + current.prompt(withMode)
 
 data class Block(val text: String, val language: String? = null)
 fun blocks(text: String): List<Block> {

@@ -75,7 +75,8 @@ private fun Conversation(vm: ChatModel) {
     var editing by remember { mutableStateOf<Int?>(null) }
     val installed by vm.models.collectAsStateWithLifecycle()
     val transfers by vm.transfers.collectAsStateWithLifecycle()
-    var mode by rememberSaveable(ui.active) { mutableStateOf(Thinking.AUTO) }
+    val mode=ui.profile.mode
+    var settings by remember { mutableStateOf(false) }
     val context=androidx.compose.ui.platform.LocalContext.current
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun startDownload(w:Weights) {
@@ -96,6 +97,7 @@ private fun Conversation(vm: ChatModel) {
         if(it!=null) vm.backup(it,true)
     }
     fun choose() = picker.launch(arrayOf("*/*"))
+    var tasks by remember { mutableStateOf(false) }
     var performance by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var startHub by rememberSaveable { mutableStateOf(false) }
@@ -131,7 +133,7 @@ private fun Conversation(vm: ChatModel) {
         if(confirmLeaving(ui.temporary,ui.turns.isNotEmpty(),draft)) pending=to else go(to)
     }
     fun toggleTemporary() = navigate(Destination(temporary=!ui.temporary))
-    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && pending==null) {
+    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && pending==null) {
         navigate(Destination())
     }
     BackHandler(drawer.isOpen) { closeDrawer() }
@@ -151,6 +153,9 @@ private fun Conversation(vm: ChatModel) {
                         selected=ui.temporary,onClick={toggleTemporary()},
                         icon={BubbleIcon(if(ui.temporary) Mint else Muted)})
                 }
+                if(!waiting && !writing) NavigationDrawerItem(label={Text("Görevler")},selected=false,onClick={
+                    closeDrawer(); tasks=true
+                })
                 NavigationDrawerItem(label={Text("Modeller")},selected=false,onClick={
                     closeDrawer()
                     models()
@@ -164,6 +169,9 @@ private fun Conversation(vm: ChatModel) {
                     Switch(checked=code,onCheckedChange={code=it})
                 }
                 if(ready || writing) {
+                    NavigationDrawerItem(label={Text("Model ayarları")},selected=false,onClick={
+                        closeDrawer(); settings=true
+                    },badge={Text(mode.title,color=Mint,fontSize=13.sp)})
                     FormatPicker(ui,vm::chooseTemplate)
                     NavigationDrawerItem(label={Text("Performans")},selected=false,onClick={
                         closeDrawer(); performance=true
@@ -262,7 +270,8 @@ private fun Conversation(vm: ChatModel) {
             }
         }
         if(ready || writing) Row(Modifier.fillMaxWidth().padding(start=5.dp),verticalAlignment=Alignment.CenterVertically) {
-            ModePicker(mode,!writing) {mode=it}
+            ModePicker(mode,!writing) {vm.profile(ui.profile.copy(mode=it))}
+            TextButton(enabled=ready,onClick={focus.clearFocus();tasks=true}) { Text("Görevler") }
             Spacer(Modifier.weight(1f))
             ui.stats?.let {
                 TextButton(onClick={performance=true}) {
@@ -312,6 +321,7 @@ private fun Conversation(vm: ChatModel) {
         }
     }
     }
+    if(tasks) TaskSheet(vm,draft,ui.active!=null) { tasks=false }
     if(backupDialog) AlertDialog(onDismissRequest={backupDialog=false},
         title={Text("Sohbet yedeği")},
         text={Text("Kayıtlı sohbetler şifresiz bir JSON dosyasına yazılır. Geçici sohbetler, düşünme metinleri ve modeller dahil edilmez. İçe aktarırken mevcut sohbetlerin üzerine yazılmaz.")},
@@ -335,6 +345,10 @@ private fun Conversation(vm: ChatModel) {
             }
         }
     }
+    if(settings && (ready || writing)) ProfileSheet(ui,close={settings=false}) {
+        vm.profile(it)
+        settings=false
+    }
     if(performance) PerformanceSheet(ui,close={performance=false}) {
         performance=false
         vm.tune(it)
@@ -354,9 +368,10 @@ private fun ModePicker(mode:Thinking,enabled:Boolean,select:(Thinking)->Unit) {
             Text("Yanıt modu",Modifier.padding(horizontal=16.dp,vertical=8.dp),fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
             Thinking.entries.forEach { value ->
                 DropdownMenuItem(text={Text(value.title,color=if(value==mode) Mint else Muted)},
+                    trailingIcon={ if(value.tokens>0) Text("≤ ${value.tokens}",color=Muted,fontSize=12.sp) },
                     onClick={select(value);expanded=false})
             }
-            Text("Düşün ve Hızlı, Qwen3 gibi\nuyumlu modellerde çalışır.",fontSize=12.sp,lineHeight=17.sp,
+            Text("Seviye desteği modele bağlıdır.\nAyrıntılar model ayarlarında.",fontSize=12.sp,lineHeight=17.sp,
                 color=Muted,modifier=Modifier.padding(horizontal=16.dp,vertical=6.dp))
         }
     }

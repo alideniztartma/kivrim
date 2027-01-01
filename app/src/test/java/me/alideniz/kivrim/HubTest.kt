@@ -69,7 +69,7 @@ class HubTest {
                         val h=Native.open(tmp.absolutePath.encodeToByteArray(),2,2048,true)
                         try {
                             assertFalse(Native.gpuActive(h))
-                            val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()),0,byteArrayOf(),false)
+                            val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()),0,byteArrayOf(),false,byteArrayOf())
                             assertTrue(n>0)
                             Native.thinkingPrefix(h)
                             while(Native.prefill(h)) { }
@@ -82,7 +82,7 @@ class HubTest {
                             val format=Native.templateName(h)
                             assertTrue(format in setOf("jinja","builtin","chatml"))
                             val follow=arrayOf("A","B","C").map { it.encodeToByteArray() }.toTypedArray()
-                            assertTrue(Native.prepare(h,follow,0,"chatml".encodeToByteArray(),true)>0)
+                            assertTrue(Native.prepare(h,follow,0,"chatml".encodeToByteArray(),true,DEFAULT_SYSTEM.encodeToByteArray())>0)
                             assertEquals("chatml",Native.templateName(h))
                             while(Native.prefill(h)) { }
                             Native.next(h)
@@ -110,7 +110,9 @@ class HubTest {
                 try {
                     val first="Türkçe bir cümle ile selam ver."
                     val input=arrayOf(first.encodeToByteArray())
-                    val n=Native.prepare(h,input,0,byteArrayOf(),false)
+                    val plain=Native.prepare(h,input,0,byteArrayOf(),false,byteArrayOf())
+                    val n=Native.prepare(h,input,0,byteArrayOf(),false,DEFAULT_SYSTEM.encodeToByteArray())
+                    assertTrue(n>plain)
                     val format=Native.templateName(h)
                     assertTrue(format in setOf("jinja","gemma4"))
                     assertTrue(n>0)
@@ -125,10 +127,16 @@ class HubTest {
                     val reply=parseReply(raw.toString("UTF-8"),false)
                     assertTrue(reply.answer.isNotBlank())
                     val follow=arrayOf(first,reply.answer,"Kısalt.").map { it.encodeToByteArray() }.toTypedArray()
-                    assertTrue(Native.prepare(h,follow,-1,byteArrayOf(),false)>n)
-                    assertTrue(Native.prepare(h,follow,1,"gemma4".encodeToByteArray(),true)>n)
+                    assertTrue(Native.prepare(h,follow,-1,byteArrayOf(),false,DEFAULT_SYSTEM.encodeToByteArray())>n)
+                    assertTrue(Native.prepare(h,follow,3,"gemma4".encodeToByteArray(),true,DEFAULT_SYSTEM.encodeToByteArray())>n)
                     assertTrue(Native.thinkingPrefix(h))
                     assertEquals("gemma4",Native.templateName(h))
+                    assertTrue(Native.gemmaPrefix(h))
+                    while(Native.prefill(h)) { }
+                    val boundary=Native.endThought(h,true)
+                    assertTrue(boundary in 1..32)
+                    assertNotNull(Native.next(h))
+                    println("KIVRIM_PROFILE_OK defaultTokens=$plain systemTokens=$n boundaryTokens=$boundary")
                     println("KIVRIM_GEMMA_OK format=$format promptTokens=$n answerChars=${reply.answer.length}")
                 } finally { Native.close(h) }
             } finally { tmp.delete() }

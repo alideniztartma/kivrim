@@ -111,7 +111,7 @@ extern "C" JNIEXPORT jboolean JNICALL ENTRY(gpuActive)(JNIEnv *e,jobject,jlong h
 }
 
 // Input alternates user / assistant and always ends with a user message.
-extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobjectArray a, jint thinking, jbyteArray preset, jboolean retry) {
+extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobjectArray a, jint thinking, jbyteArray preset, jboolean retry, jbyteArray instruction) {
     try {
         auto& s = get(h);
         const int context=s.context;
@@ -127,6 +127,7 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
             chat[i] = {i%2 ? "assistant" : "user", text[i].c_str()};
         }
         const auto choice=bytes(e,preset);
+        const auto system=bytes(e,instruction);
         if (thinking && s.formatter.useModeDirective(choice)) {
             text.back() += thinking>0 ? "\n/think" : "\n/no_think";
             chat.back().content=text.back().c_str();
@@ -143,7 +144,7 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
         if (!s.sampler) throw std::runtime_error("sampler");
         auto vocab = llama_model_get_vocab(s.model);
         for (int first=0; first<n; first+=2) {
-            const auto formatted=s.formatter.format(chat.data()+first,n-first,thinking,choice);
+            const auto formatted=s.formatter.format(chat.data()+first,n-first,thinking,choice,system);
             s.thinkPrefix = kivrim::endsWith(formatted,"<think>") ||
                 kivrim::endsWith(formatted,"<|channel>thought");
             s.prompt.resize(context);
@@ -176,6 +177,25 @@ extern "C" JNIEXPORT jstring JNICALL ENTRY(templateName)(JNIEnv *e,jobject,jlong
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(thinkingPrefix)(JNIEnv *e,jobject,jlong h) {
     try { return get(h).thinkPrefix; }
     catch (...) { fail(e,"prefix"); return false; }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL ENTRY(gemmaPrefix)(JNIEnv *e,jobject,jlong h) {
+    try { return get(h).formatter.gemmaChannel; }
+    catch (...) { fail(e,"prefix"); return false; }
+}
+
+// Feed the boundary back into the decoder as well as the visible parser. Never
+// truncate a thought by dropping text from the UI while the model keeps generating it.
+extern "C" JNIEXPORT jint JNICALL ENTRY(endThought)(JNIEnv *e,jobject,jlong h,jboolean gemma) {
+    try {
+        auto &s=get(h);
+        const std::string marker=gemma ? "\n<channel|>" : "\n</think>\n\n";
+        llama_token tokens[32];
+        int n=llama_tokenize(llama_model_get_vocab(s.model),marker.data(),marker.size(),tokens,32,false,true);
+        if (n<=0 || s.cache.size()+n>=size_t(s.context)) throw std::runtime_error("boundary");
+        s.decode(tokens,n);
+        return n;
+    } catch (...) { fail(e,"boundary"); return 0; }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(prefill)(JNIEnv *e,jobject,jlong h) {

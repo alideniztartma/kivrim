@@ -24,7 +24,7 @@ data class Screen(
     val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null,
     val transfer: String? = null, val active:String?=null,
     val chatId:String?=null, val title:String="", val template:Template=Template.AUTO,
-    val temporary:Boolean=false, val performance:Performance=Performance()
+    val temporary:Boolean=false, val performance:Performance=Performance(), val profile:ModelProfile=ModelProfile()
 )
 
 class ChatModel(private val app: Application) : AndroidViewModel(app) {
@@ -174,7 +174,8 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 val notice=if(config.gpu && !actual.gpu)
                     "GPU kullanılamadı. Model CPU ile açıldı." else null
                 data.value=before.copy(name=name,stage=Stage.READY,stats=null,error=notice,template=format,
-                    performance=actual,
+                    performance=actual,profile=ModelProfile(prefs.getString("system-$id",null) ?: DEFAULT_SYSTEM,
+                        Thinking.from(prefs.getString("mode-$id",null))),
                     loadMs=SystemClock.elapsedRealtime()-then,active=id)
             } catch(e: Exception) {
                 val message=when {
@@ -203,13 +204,22 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             if(active) engine.close()
             val failed=runCatching { store.remove(id) }.isFailure
             installed.value=store.list()
-            if(!failed) prefs.edit().remove("template-$id").remove("speed-$id").apply()
+            if(!failed) prefs.edit().remove("template-$id").remove("speed-$id").remove("system-$id").remove("mode-$id").apply()
             data.value=(if(active) before.withoutModel() else before).copy(error=if(failed) "Model silinemedi." else null)
         }
     }
     fun stop() { job?.cancel() }
     private fun Screen.withoutModel() = Screen(turns=turns,chatId=chatId,title=title,temporary=temporary)
     private fun Screen.idle() = stage==Stage.EMPTY || stage==Stage.READY
+
+    fun profile(value:ModelProfile) {
+        val before=data.value
+        val id=before.active ?: return
+        if(before.stage!=Stage.READY || value==before.profile) return
+        prefs.edit().putString("system-$id",value.system).putString("mode-$id",value.mode.name).apply()
+        data.value=before.copy(profile=value,stats=null,error=null)
+        if(value.system!=before.profile.system) viewModelScope.launch(worker) { engine.clearContext() }
+    }
 
     fun chooseTemplate(value:Template) {
         val before=data.value
@@ -290,9 +300,28 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
         } catch(_:Exception) { false }
     }
 
+    // Planner requests never enter the conversation transcript. Only a validated
+    // draft is returned. The UI owns review, permissions and the final action.
+    suspend fun propose(request:String):TaskPlan {
+        val before=data.value
+        require(before.stage==Stage.READY && request.isNotBlank() && request.length<=1000)
+        data.value=before.copy(stage=Stage.LOADING,name="Taslak hazırlanıyor",error=null)
+        try {
+            return withContext(worker) {
+                var raw=""
+                val system=listOf(before.profile.system,plannerPrompt(java.time.LocalDateTime.now()))
+                    .filter { it.isNotBlank() }.joinToString("\n")
+                engine.reply(listOf(request),Thinking.OFF,before.template,false,system,maxTokens=320) { raw=it }
+                parseTask(parseReply(raw,false).answer)
+            }
+        } finally {
+            data.value=before
+        }
+    }
+
     fun revise(index:Int, edited:String?=null) {
         val turn=data.value.turns.getOrNull(index) ?: return
-        send(edited ?: turn.query,turn.code,turn.mode,index,edited==null)
+        send(edited ?: turn.query,turn.code,data.value.profile.mode,index,edited==null)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
@@ -319,7 +348,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 ensureActive()
                 var raw=""
                 saveChat(data.value)
-                val stats=engine.reply(contextFor(history,current,withMode=false),mode,before.template,retry) { text ->
+                val stats=engine.reply(contextFor(history,current,withMode=false),mode,before.template,retry,before.profile.system) { text ->
                     raw=text
                     data.update { it.copy(turns=history+current.render(text,false)) }
                 }

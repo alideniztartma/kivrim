@@ -39,6 +39,28 @@ class TemporaryTest {
         }
     }
 
+    @Test fun manualTaskRequiresReview() {
+        compose.onNodeWithContentDescription("Menüyü aç").performClick()
+        compose.onNodeWithText("Görevler").performClick()
+        compose.onNodeWithText("Takvimde aç").performScrollTo().performClick()
+        compose.onNodeWithText("Kısa bir başlık yaz.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Modelle taslak hazırla").assertDoesNotExist()
+    }
+
+    @Test fun systemIntents() {
+        val task=TaskPlan(Tool.EVENT,"Deneme","2027-01-01","14:30","20")
+        val zone=java.time.ZoneOffset.UTC
+        val event=task.intentFor(zone)
+        assertEquals(android.content.Intent.ACTION_INSERT,event.action)
+        assertEquals(android.provider.CalendarContract.Events.CONTENT_URI,event.data)
+        val timer=task.copy(tool=Tool.TIMER).intentFor(zone)
+        assertEquals(1200,timer.getIntExtra(android.provider.AlarmClock.EXTRA_LENGTH,-1))
+        val alarm=task.copy(tool=Tool.ALARM).intentFor(zone)
+        assertEquals(14,alarm.getIntExtra(android.provider.AlarmClock.EXTRA_HOUR,-1))
+        assertFalse(alarm.getBooleanExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,true))
+        assertTrue(runCatching { task.copy(tool=Tool.REMINDER).intentFor(zone) }.isFailure)
+    }
+
     @Test fun homeToggleAndDiscard() {
         val open=compose.onNodeWithContentDescription("Geçici sohbet aç")
         open.assertIsDisplayed().assertIsOff()

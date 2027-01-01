@@ -45,7 +45,7 @@ class History(root:File) {
             val r=rows.getJSONObject(i)
             Turn(r.getString("query"),r.getBoolean("code"),r.getString("answer"),
                 r.getBoolean("complete"),model=r.getString("model"),
-                mode=Thinking.entries.firstOrNull { it.name==r.optString("mode") } ?: Thinking.AUTO)
+                mode=Thinking.from(r.optString("mode")))
         }
 
     private fun encode(turns:List<Turn>):JSONArray {

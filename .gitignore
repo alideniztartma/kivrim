@@ -12,3 +12,6 @@ local.properties
 *.keystore
 .env
 __pycache__/
+*.p12
+*.pfx
+*-Parola.txt

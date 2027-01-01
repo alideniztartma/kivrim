@@ -30,6 +30,7 @@ internal fun PerformanceSheet(ui:Screen,close:()->Unit,apply:(Performance)->Unit
             Text(ui.name,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp)
             ui.stats?.let { last ->
                 Spacer(Modifier.height(18.dp))
+                if(last.budgetReached) Text("Düşünme sınırında yanıta geçildi.",color=Mint,fontSize=13.sp)
                 Text("Son yanıt  ·  "+ui.performance.device,color=Mint,fontWeight=FontWeight.Medium)
                 Text(String.format(Locale("tr","TR"),"%d ms ilk token  ·  %.1f token/sn",last.firstMs,last.rate))
                 Text("${last.count} token  ·  Uygulama belleği ${last.pssKiB/1024} MiB (PSS)",color=Muted,fontSize=13.sp)
