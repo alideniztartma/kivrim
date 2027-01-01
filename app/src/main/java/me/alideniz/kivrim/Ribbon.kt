@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -29,7 +30,7 @@ internal fun RibbonField(modifier:Modifier,temporary:Boolean) {
         val h=size.height
         val color=if(temporary) Color(0xFF89BFAE) else Mint
         val wash=Brush.radialGradient(listOf(color.copy(alpha=.12f),Color.Transparent),
-            center=Offset(w*.5f,h*.52f),radius=h*.61f)
+            center=Offset(w*.5f,h*.52f),radius=(h*.61f).coerceAtLeast(1f))
         val contours=List(25) { i ->
             val f=i/24f
             Path().apply {
@@ -58,7 +59,8 @@ internal fun ModelSources(models:()->Unit,local:()->Unit) {
         for(download in listOf(true,false)) {
             val ink=if(download) Base else Color.White
             val label=if(download) "Hugging Face’ten indir" else "Telefondan GGUF seç"
-            Surface(onClick=if(download) models else local,shape=RoundedCornerShape(19.dp),
+            Surface(modifier=Modifier.testTag(if(download) "home-hub" else "home-local"),
+                onClick=if(download) models else local,shape=RoundedCornerShape(19.dp),
                 color=if(download) Mint else Color(0xFF1B1E1F),contentColor=ink,
                 border=if(download) null else BorderStroke(1.dp,Color(0xFF34393A))) {
                 Row(Modifier.fillMaxWidth().heightIn(min=56.dp).padding(horizontal=18.dp,vertical=10.dp),

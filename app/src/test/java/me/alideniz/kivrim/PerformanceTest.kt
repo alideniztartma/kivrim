@@ -13,6 +13,34 @@ class PerformanceTest {
         assertNull(fastest(listOf(npu.copy(rate=Double.NaN),cpu.copy(rate=0.0))))
         assertEquals(Performance(),Performance.restore(Performance(gpu=true,npu=true).stored()))
     }
+    @Test fun failedDevicesAreNotBenchmarkedAsCpu() {
+        val opened=mutableListOf<Performance>()
+        var clears=0
+        val calls=mutableListOf<Int>()
+        val fake=object:Engine {
+            override fun clearContext() { clears++ }
+            override fun close() {}
+            override fun load(file:java.io.File,config:Performance):Performance {
+                opened+=config
+                if(config.gpu && config.npu) error("driver")
+                return config.copy(npu=false)
+            }
+            override suspend fun reply(turns:List<String>,mode:Thinking,template:Template,retry:Boolean,system:String,
+                                       maxTokens:Int,onText:(String)->Unit):Stats {
+                assertEquals(1,turns.size)
+                calls+=maxTokens
+                return Stats(20,maxTokens,if(opened.last().gpu) 14.0 else 8.0,false,"plain",0L,false)
+            }
+        }
+        val result=kotlinx.coroutines.runBlocking {
+            measureSpeed(fake,java.io.File("test"),Performance(),Template.AUTO,true,true) {}
+        }
+        assertEquals(4,opened.distinct().size)
+        assertEquals(2,result.size)
+        assertEquals(listOf(4,32,32,4,32,32),calls)
+        assertEquals(calls.size,clears)
+        assertEquals(Performance(gpu=true),fastest(result)?.config)
+    }
     @Test fun optInIsSessionOnly() {
         for(n in Performance.threadOptions) for(c in Performance.contexts) {
             val tuned=Performance(n,c,true)
