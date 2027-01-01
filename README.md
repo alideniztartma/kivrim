@@ -20,7 +20,17 @@ Kıvrım, kendi Android telefonunda GGUF modelleriyle Türkçe sohbet etmeni ve 
 - **Düzenle** ile önceki soruyu değiştir. **Yeniden oluştur** ile etkin modele aynı soruyu tekrar gönder. Normal sohbette önceki konuşma korunur ve değişiklik ayrı bir kayıtta açılır. Geçici sohbette düzenlenen sorudan sonrası değişir.
 - Yalnızca tamamlanan yanıtlar saklanır. Durdurulan bir yanıtın sorusunu daha sonra yeniden gönderebilirsin. Düşünme bölümleri geçmişe yazılmaz.
 
-## 0.4 performans ayarları
+## 0.6 deneysel sürümü
+
+Galaxy S25 Ultra için `0.6.0-s25` paketi Android 14 ve üstünde, Snapdragon 8 Elite ve Hexagon v79 ile denenmek üzere hazırlanır. Genel ARM64 paketi Android 9 ve üstünde CPU ve isteğe bağlı Adreno kullanır. İkisinin Android kimliği aynıdır. İmza uyuşmazlığında uygulamayı kaldırmadan önce verileri koru. Kaldırma uygulama içindeki tüm modelleri ve sohbetleri siler. 0.4.1 ve sonrasında **Sohbet yedeği** normal konuşmaları şifresiz JSON olarak dışarı aktarır. Modeller bu dosyaya girmez.
+
+Bir model açıkken **Performans** bölümünde denenecek hızlandırıcıları aç. **En hızlı ayarı bul** seçili ayarları CPU ile karşılaştırıp oturuma uygular. İki anahtarı da açarsan sırasıyla CPU, CPU + GPU, CPU + NPU ve üçlü dağıtım denenir. Katmanlar sırayla çalışabilir. Üç birimin aynı anda işlem yapması veya denemenin hız artışı sağlaması garanti edilmez. Sürücü veya model bazı işlemleri CPU'ya aktarabilir. Sürücü kaynaklı çökme riskine karşı uygulama her yeni yüklemeye CPU ile başlar.
+
+Her geçerli ayar için 4 tokenlık ısınma ve iki ayrı 32 tokenlık ölçüm yapılır. Aynı istek kullanılır. Geçmiş ve sistem talimatı teste katılmaz. Her ölçümden önce modelin bağlamı temizlenir. 64 tokenlık tahmini toplam süre ilk token gecikmesi ve sonraki 63 tokenın hızından hesaplanır. CPU en iyi sürenin yüzde 5 yakınındaysa CPU seçilir. Sonuç o model ve o anki cihaz koşulları için geçerlidir.
+
+Kıvrım, yeni konuşmada katlanmış şeridi ve kısa bir dalga hareketini gösterir. İlk mesajda işaret sol üste çekilir. **Kopyala** yalnızca yanıtı, kod bloğundaki düğme yalnızca kodu alır.
+
+## Performans ayarları
 
 Model açıkken sol menüden **Performans** bölümüne gir. Son yanıtın altındaki süreye dokunarak da açabilirsin. CPU iş parçacığı sayısını ve bağlamı seçip **Modeli yeniden yükle** düğmesine bas. Ayarlar her model için ayrı hatırlanır. Sohbet korunur.
 
@@ -45,7 +55,7 @@ Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thoug
 - Herkese açık, erişim onayı gerektirmeyen, tek dosyalı GGUF sohbet modellerini seç. Parçalı dosyalar ve görüntü ekleri süzülür. Her mimari veya sohbet şablonu desteklenmeyebilir.
 - Modelin boyutu kadar boş alan ve ek 128 MiB pay gerekir. Bir modelin diske sığması RAM'e sığacağını garanti etmez.
 - İndirmeler mobil veri kullanabilir. Ağ kesilince sistem yeniden dener. Sunucu bayt aralığı destekliyorsa ve yayıncı SHA-256 bilgisi verdiyse yarım dosya doğrulanıp sürdürülür. Kullanıcının iptal ettiği aktarım yeniden başlatılmaz. Android'in pil ve arka plan kısıtları gecikmeye neden olabilir.
-- Ajan araçları, takvim, mikrofon ve zamanlanmış rutinler henüz yok.
+- Görevler bölümünde takvim, alarm, sayaç ve hatırlatma için taslak hazırlanır. İşlemi kullanıcı onaylar. Mikrofon ve zamanlanmış rutinler henüz yok.
 - [PocketPal karşılaştırma protokolü](docs/PERFORMANS.md) hazır. Galaxy S25 Ultra hız ölçümü bekliyor.
 
 ## Geliştirme

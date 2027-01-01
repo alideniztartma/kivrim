@@ -54,6 +54,20 @@ internal fun RibbonField(modifier:Modifier,temporary:Boolean) {
 }
 
 @Composable
+internal fun CodeGlyph(ink:Color,selected:Boolean) {
+    Canvas(Modifier.size(38.dp).background(if(selected) Mint.copy(alpha=.12f) else Color.Transparent,
+        RoundedCornerShape(12.dp)).padding(7.dp)) {
+        val u=size.minDimension/24f
+        val mark=Path().apply {
+            moveTo(6*u,7*u); lineTo(1*u,12*u); lineTo(6*u,17*u)
+            moveTo(15*u,4*u); lineTo(9*u,20*u)
+            moveTo(18*u,7*u); lineTo(23*u,12*u); lineTo(18*u,17*u)
+        }
+        drawPath(mark,ink,style=Stroke(1.85f*u,cap=StrokeCap.Round,join=StrokeJoin.Round))
+    }
+}
+
+@Composable
 internal fun ModelSources(models:()->Unit,local:()->Unit) {
     Column(Modifier.widthIn(max=300.dp).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         for(download in listOf(true,false)) {

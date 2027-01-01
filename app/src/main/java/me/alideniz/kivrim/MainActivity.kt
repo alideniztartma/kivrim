@@ -299,7 +299,7 @@ private fun Conversation(vm: ChatModel) {
             .border(1.dp,rim,RoundedCornerShape(29.dp)).animateContentSize(spring(1f,560f)).padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val tint by animateColorAsState(if(code) Mint else Muted,tween(140),label="Kod rengi")
             IconToggleButton(checked=code,onCheckedChange={code=it},modifier=Modifier.semantics {contentDescription="Kod modu"}) {
-                Text("</>",Modifier.background(if(code) Mint.copy(alpha=.12f) else Color.Transparent,RoundedCornerShape(12.dp)).padding(7.dp),color=tint,fontFamily=KivrimMono,fontSize=15.sp)
+                CodeGlyph(tint,code)
             }
             BasicTextField(value=draft,onValueChange={ if(it.length<=16000) draft=it },
                 textStyle=LocalTextStyle.current.copy(color=Color.White,fontSize=16.sp),maxLines=5,

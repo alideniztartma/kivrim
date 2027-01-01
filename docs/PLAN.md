@@ -1,5 +1,11 @@
 # Yol haritası
 
+## 0.6 denemesi
+
+- [x] Hexagon v79 ve Adreno için ayrı motor, oturumluk anahtarlar ve desteklenmeyen bileşimleri eleyen hız testi.
+- [x] Katlanan şerit ile hareketli karşılama, model kaynağı seçimi ve tam yanıtı kopyalama.
+- [ ] Galaxy S25 Ultra'da uygulamayı güncelle. Aynı GGUF ile soğuk ve sıcak açılışı, yanıt doğruluğunu, iptali, pil ve bellek tüketimini incele. Telefon üzerinde HTP kullanımını profil kaydıyla doğrula.
+
 ## İlk hedef • Yerel sohbet ve kod
 
 - [x] 0.4 ile sağ üstte geçici sohbet, çıkış onayı ve son mesaja dönüş.

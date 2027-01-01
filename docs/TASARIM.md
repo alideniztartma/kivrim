@@ -13,7 +13,7 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Alt alan | Kod modu, büyüyen giriş, gönder veya durdur |
 | Sol menü | Yandan açılan ve sürüklenebilen gezinme çekmecesi |
 | Geçmiş | Sol menüde son kullanılan sohbetler, seçili kayıtta nane vurgusu ve silme onayı |
-| Soru ve yanıt | Balonun altında Düzenle, cevabın altında Yeniden oluştur |
+| Soru ve yanıt | Balonun altında Düzenle, cevabın altında Kopyala ve Yeniden oluştur |
 | Şablon | Model açıkken sol menüde Otomatik ve elle seçim |
 | Model adı | Cihazım ve Hugging Face sekmeleri |
 | Yanıt modu | Otomatik, Düşün ve Hızlı |
@@ -32,7 +32,7 @@ Dosyalar Google Fonts deposundan alındı, değişken olanlar fontTools ile sabi
 
 ## Hareket
 
-- Karşılama ortada, arka plansız nane yeşili şeritle başlar. İlk mesajda simge ve başlık 410 ms içinde sol üste gider, yeni sohbette 340 ms içinde merkeze döner. Metin ve simge sabit boyutta ölçülür. Hareket sırasında yerleşim katmanlarının konum ve ölçekleri değişir. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.
+- Karşılama ortada, nane yeşili şerit ve iki yana açılan çizgilerle başlar. Kıvrım adı 44 sp, geçici sohbet başlığı 32 sp. Çizgiler 750 ms içinde bir kez açılır. Çizim yolları önbellekte kalır. Başlık küçülürken çizgiler kaybolur. İlk mesajda simge ve başlık 410 ms içinde sol üste gider, yeni sohbette 340 ms içinde merkeze döner. Metin ve simge sabit boyutta ölçülür. Hareket sırasında yerleşim katmanlarının konum ve ölçekleri değişir. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.
 - Durum geçişleri, mesaj girişi, kod modu rengi ve klavyeye uyumlu yazı alanı kısa tutulur. Üretimde her sözcüğü ayrıca canlandırma.
 - Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme. Uzaklaşınca son mesaja döndüren ok gösterilir. Akışta her güncelleme için yeniden kaydırma çağrısı yapma.
 - Fiziksel cihazda Android animasyon ölçeği 0 ve 1, büyük yazı, ekran döndürme, TalkBack, uzun kod satırları ve açık klavye test edilecek.

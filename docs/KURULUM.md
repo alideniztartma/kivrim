@@ -53,3 +53,11 @@ Standart testler model indirmez. GitHub Actions'ta APK paketlendikten sonra herk
 Aynı commit mesajına `[resume-test]` ile birlikte `[gemma-test]` eklemek 3,62 GB ek indirme başlatır. Bu yalnızca test çalışmasında gerçekleşir. `KIVRIM_GEMMA_FILE` tam dosya ve yayıncı özeti kontrolünü, `KIVRIM_GEMMA_OK` ise Gemma 4 E2B Turkish Legal QA v4 Q5_K_M ile ilk üretim, takip isteğinin hazırlanması ve elle seçilen Gemma 4 düşünme başlangıcını doğrular. Yanıt içeriği loglanmaz.
 
 İndirme deneyi geçici dosyayı siler. Model ağırlıkları depoya ve APK’ya konmaz.
+
+## Galaxy S25 Ultra denemesi
+
+`.github/workflows/snapdragon.yml` sabitlenmiş Qualcomm Android imajında NDK 29 ile `kivrim` ve `htp-v79` hedeflerini derler. İmaj sürümü llama.cpp içindeki toolchain.json ile eşleşir. Olağan çalıştırmada aynı iş akışındaki yeni çıktılar kullanılır. Önceki motoru yeniden kullanan tek seferlik CI kısayolu hem Git ağaç kimliğini hem arşiv özetini denetler. Eski derleme çıktıları silinirse kısayolu kullanma.
+
+`snapdragon-v79` arşivindeki `arm64-v8a` klasörünü `app/native/` altına çıkar. `gradle -PkivrimHtp=true --no-daemon testDebugUnitTest assembleRelease` çalıştır. Bu paketin alt sınırı API 34. HTP dosyasının uygulamanın yerel kitaplık dizininde bulunabilmesi için paketleme sırasında dosyaları açtır. Normal ARM64 derlemesi NDK 28 ve API 28 kullanır. İmza anahtarı ve parolayı yerelde tut.
+
+Gerçek cihaz denemesinde bir model aç ve menüden Performans'ı seç. GPU ve NPU seçeneklerini açıp En hızlı ayarı bul'a dokun. Sonuçta etkin düzeni ve tamamlanan satırları kontrol et. Bazı sürücüler hata vermeden CPU üzerinde işlem yapabilir. Bir düzenin seçilmesi donanım kullanımını tek başına kanıtlamaz. Android sistem izlemesi ile yükü incele. İptal, yetersiz RAM ve model değişimi sonrası temiz bağlamı kontrol et. Yeni yüklemede iki deneysel seçeneğin de kapandığını doğrula.
