@@ -1,0 +1,42 @@
+# Geçici: önce ve sonra ekran resimleri. main'e gitmez.
+name: Ekran resimleri (gecici)
+on:
+  push:
+    branches: [claude/gecici-ekran-resimleri]
+permissions:
+  contents: read
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: APK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.1.13356709" "cmake;3.22.1" >/dev/null
+          cp .github/ekran/cek.py /tmp/cek.py
+          sed -i 's/arm64-v8a/x86_64/' app/build.gradle.kts
+          gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk /tmp/sonra.apk
+          git checkout -q -f 644729856449105ddab0023fafd26aedf25a047d
+          sed -i 's/arm64-v8a/x86_64/' app/build.gradle.kts
+          gradle --no-daemon -q assembleDebug; cp app/build/outputs/apk/debug/app-debug.apk /tmp/once.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: python3 /tmp/cek.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ekran, path: /tmp/ekran }
