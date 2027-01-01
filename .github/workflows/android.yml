@@ -50,10 +50,11 @@ jobs:
         continue-on-error: true
         env:
           KIVRIM_HUB_CHECK: "1"
+          KIVRIM_GEMMA_CHECK: ${{ contains(github.event.head_commit.message, '[gemma-test]') && '1' || '0' }}
           KIVRIM_RESUME_CHECK: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[resume-test]')) && '1' || '0' }}
         run: |
           if [ -e "$RUNNER_TEMP/jni/libkivrim.so" ]; then
             export KIVRIM_JNI_CHECK=1
             export LD_LIBRARY_PATH="$RUNNER_TEMP/jni:${LD_LIBRARY_PATH:-}"
           fi
-          gradle --no-daemon testDebugUnitTest --tests "*HubTest.optionalPublicHubCheck" --info
+          gradle --no-daemon testDebugUnitTest --tests "*HubTest.optional*" --info

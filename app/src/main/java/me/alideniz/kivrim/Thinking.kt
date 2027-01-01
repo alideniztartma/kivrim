@@ -9,6 +9,8 @@ data class Parsed(val answer:String, val notes:String, val thinking:Boolean)
 // Interpret streamed model markup, but preserve fenced code and inline literals.
 // The input is the accumulated text, so a tag split across multiple tokens is safe.
 fun parseReply(raw:String, streaming:Boolean):Parsed {
+    val starts=listOf("<think>","<|channel>thought")
+    val ends=listOf("</think>","<channel|>")
     val answer=StringBuilder()
     val notes=StringBuilder()
     var inside=false
@@ -26,9 +28,9 @@ fun parseReply(raw:String, streaming:Boolean):Parsed {
             continue
         }
         if(raw[i]=='<' && (ticks==0 || (inside && ticks<3))) {
-            val start="<think>"
-            val end="</think>"
-            if(!inside && raw.startsWith(start,i,true)) {
+            val start=starts.firstOrNull { raw.startsWith(it,i,true) }
+            val end=ends.firstOrNull { raw.startsWith(it,i,true) }
+            if(!inside && start!=null) {
                 if(notes.isNotEmpty()) notes.append('\n')
                 inside=true
                 opened=true
@@ -36,7 +38,7 @@ fun parseReply(raw:String, streaming:Boolean):Parsed {
                 ticks=0
                 continue
             }
-            if(raw.startsWith(end,i,true)) {
+            if(end!=null) {
                 if(!opened) {
                     notes.append(answer)
                     answer.clear()
@@ -47,9 +49,9 @@ fun parseReply(raw:String, streaming:Boolean):Parsed {
                 i+=end.length
                 continue
             }
-            if(streaming && raw.length-i<end.length) {
+            if(streaming && raw.length-i<starts.last().length) {
                 val tail=raw.substring(i)
-                if(start.startsWith(tail,true) || end.startsWith(tail,true)) break
+                if(starts.any { it.startsWith(tail,true) } || ends.any { it.startsWith(tail,true) }) break
             }
         }
         dst.append(raw[i++])

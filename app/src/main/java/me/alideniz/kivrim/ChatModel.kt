@@ -22,7 +22,9 @@ data class Screen(
     val name: String = "Model seç", val stage: Stage = Stage.EMPTY,
     val turns: List<Turn> = emptyList(), val error: String? = null,
     val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null,
-    val transfer: String? = null, val active:String?=null
+    val transfer: String? = null, val active:String?=null,
+    val chatId:String?=null, val title:String="", val template:Template=Template.AUTO,
+    val temporary:Boolean=false
 )
 
 class ChatModel(private val app: Application) : AndroidViewModel(app) {
@@ -31,6 +33,9 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
     private val data = MutableStateFlow(Screen())
     val state = data.asStateFlow()
     private val store=ModelStore(app.noBackupFilesDir)
+    private val archive=History(app.noBackupFilesDir)
+    private val index=MutableStateFlow(emptyList<ChatInfo>())
+    val chats=index.asStateFlow()
     private val installed=MutableStateFlow(emptyList<LocalModel>())
     val models=installed.asStateFlow()
     private val tasks=MutableStateFlow(emptyList<Transfer>())
@@ -46,6 +51,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             withContext(worker) {
                 runCatching { store.migrate() }.onFailure { data.update { it.copy(error="Eski model taşınamadı.") } }
                 installed.value=store.list()
+                index.value=archive.list()
             }
             initialized=true
             val initial=store.selected()
@@ -153,18 +159,21 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 if(uri!=null) store.install(tmp,id,name,"Cihaz")
                 store.select(id)
                 installed.value=store.list()
-                data.value=Screen(name,Stage.READY,turns=before.turns,loadMs=SystemClock.elapsedRealtime()-then,active=id)
+                val key=prefs.getString("template-$id","")
+                val format=Template.entries.firstOrNull { it.key==key } ?: Template.AUTO
+                data.value=before.copy(name=name,stage=Stage.READY,stats=null,error=null,template=format,
+                    loadMs=SystemClock.elapsedRealtime()-then,active=id)
             } catch(e: Exception) {
                 val message=when {
                     !isActive -> "İşlem iptal edildi."
                     e.message=="space" -> "Model için yeterli boş alan yok."
                     e.message=="gguf" || e is java.io.EOFException -> "Tek dosyalı, eksiksiz bir GGUF modeli seç."
-                    else -> "Model açılamadı. Sohbet şablonu olan daha küçük bir GGUF dene."
+                    else -> "Model açılamadı. GGUF dosyasını, model mimarisini ve boş belleği kontrol et."
                 }
                 val old=before.active
                 val restored=!switched || (old!=null && runCatching {engine.load(store.weights(old))}.isSuccess)
                 if(!restored) engine.close()
-                data.value=if(restored) before.copy(error=message) else Screen(error=message,turns=before.turns)
+                data.value=if(restored) before.copy(error=message) else before.withoutModel().copy(error=message)
                 if(e is CancellationException) throw e
             } finally { tmp.delete() }
         }
@@ -178,28 +187,97 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             if(active) engine.close()
             val failed=runCatching { store.remove(id) }.isFailure
             installed.value=store.list()
-            data.value=(if(active) Screen() else before).copy(error=if(failed) "Model silinemedi." else null)
+            if(!failed) prefs.edit().remove("template-$id").apply()
+            data.value=(if(active) before.withoutModel() else before).copy(error=if(failed) "Model silinemedi." else null)
         }
     }
     fun stop() { job?.cancel() }
-    fun clear() {
-        if (state.value.stage==Stage.READY) {
-            viewModelScope.launch(worker) { engine.clearContext() }
-            data.update { it.copy(turns=emptyList(),stats=null,error=null) }
+    private fun Screen.withoutModel() = Screen(turns=turns,chatId=chatId,title=title,temporary=temporary)
+    private fun Screen.idle() = stage==Stage.EMPTY || stage==Stage.READY
+
+    fun chooseTemplate(value:Template) {
+        val before=data.value
+        if(before.stage!=Stage.READY || before.active==null) return
+        prefs.edit().putString("template-${before.active}",value.key).apply()
+        data.value=before.copy(template=value,stats=null,error=null)
+        viewModelScope.launch(worker) { engine.clearContext() }
+    }
+
+    fun clear(temporary:Boolean=false) {
+        if (!data.value.idle()) return
+        viewModelScope.launch(worker) { engine.clearContext() }
+        data.update { it.copy(chatId=null,title="",temporary=temporary,turns=emptyList(),stats=null,error=null) }
+    }
+
+    fun openChat(id:String) {
+        val before=data.value
+        if(!before.idle() || before.chatId==id) return
+        data.value=before.copy(stage=Stage.LOADING,name="Sohbet açılıyor")
+        viewModelScope.launch(worker) {
+            try {
+                val saved=archive.read(id)
+                engine.clearContext()
+                data.value=before.copy(chatId=id,title=saved.info.title,temporary=false,
+                    turns=saved.turns,error=null,stats=null)
+            } catch(_:Exception) { data.value=before.copy(error="Sohbet okunamadı.") }
         }
     }
+
+    fun deleteChat(id:String) {
+        val before=data.value
+        if(!before.idle()) return
+        data.value=before.copy(stage=Stage.LOADING,name="Sohbet siliniyor")
+        viewModelScope.launch(worker) {
+            try {
+                archive.delete(id)
+                index.update { rows -> rows.filterNot { it.id==id } }
+                if(before.chatId==id) {
+                    engine.clearContext()
+                    data.value=before.copy(turns=emptyList(),chatId=null,title="",stats=null,error=null)
+                } else data.value=before
+            } catch(_:Exception) { data.value=before.copy(error="Sohbet silinemedi.") }
+        }
+    }
+
+    private fun saveChat(screen:Screen):Boolean {
+        val id=screen.chatId ?: return true
+        return try {
+            val item=archive.save(id,screen.turns,screen.title)
+            index.update { rows -> listOf(item)+rows.filterNot { it.id==id } }
+            true
+        } catch(_:Exception) { false }
+    }
+
+    fun revise(index:Int, edited:String?=null) {
+        val turn=data.value.turns.getOrNull(index) ?: return
+        send(edited ?: turn.query,turn.code,turn.mode,index,edited==null)
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
-    fun send(input: String, code: Boolean, mode:Thinking) {
-        val before = data.value
-        if (before.stage != Stage.READY || input.isBlank()) return
-        val current = Turn(input.trim(),code,mode=mode,model=before.name)
-        val history = before.turns
-        data.value=before.copy(stage=Stage.GENERATING,turns=history+current,error=null,stats=null)
+    fun send(input:String,code:Boolean,mode:Thinking,revision:Int?=null,retry:Boolean=false) {
+        val before=data.value
+        if(before.stage!=Stage.READY || input.isBlank()) return
+        val current=Turn(input.trim(),code,mode=mode,model=before.name)
+        val history=beforeRevision(before.turns,revision)
+        val id=when {
+            before.temporary -> null
+            revision!=null || before.chatId==null -> UUID.randomUUID().toString()
+            else -> before.chatId
+        }
+        val title=when {
+            retry -> "Alternatif · "+chatTitle(current.query)
+            revision!=null -> "Düzenlendi · "+chatTitle(current.query)
+            before.title.isNotEmpty() -> before.title
+            else -> chatTitle(current.query)
+        }
+        data.value=before.copy(stage=Stage.GENERATING,turns=history+current,
+            chatId=id,title=title,error=null,stats=null)
         job=viewModelScope.launch(worker, start=CoroutineStart.ATOMIC) {
             try {
                 ensureActive()
                 var raw=""
-                val stats=engine.reply(contextFor(history,current)) { text ->
+                saveChat(data.value)
+                val stats=engine.reply(contextFor(history,current,withMode=false),mode,before.template,retry) { text ->
                     raw=text
                     data.update { it.copy(turns=history+current.render(text,false)) }
                 }
@@ -217,11 +295,16 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 data.update { it.copy(error=when(e.message) {
                     "length" -> "İstek çok uzun. Daha kısa bir parça gönder."
-                    "format" -> "Modelin sohbet şablonu desteklenmiyor."
+                    "format" -> "Mesaj hazırlanamadı. Sol menüden sohbet şablonunu değiştirebilirsin."
+                    "empty" -> "Model boş yanıt verdi. Sol menüden farklı bir şablon dene."
                     else -> "Yanıt üretilemedi. Farklı bir istek veya model dene."
                 }) }
             } finally {
-                data.update { it.copy(stage=Stage.READY,turns=history+it.turns.last().copy(thinking=false)) }
+                val last=data.value.turns.last().copy(thinking=false)
+                val finished=data.value.copy(turns=history+last)
+                val saved=saveChat(finished)
+                data.value=finished.copy(stage=Stage.READY,error=if(saved) finished.error
+                    else "Sohbet kaydedilemedi. Telefonda boş alanı kontrol et.")
             }
         }
     }

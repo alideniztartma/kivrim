@@ -68,7 +68,7 @@ class HubTest {
                     if(System.getenv("KIVRIM_JNI_CHECK")=="1") {
                         val h=Native.open(tmp.absolutePath.encodeToByteArray(),2)
                         try {
-                            val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()))
+                            val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()),0,byteArrayOf(),false)
                             assertTrue(n>0)
                             Native.thinkingPrefix(h)
                             while(Native.prefill(h)) { }
@@ -78,12 +78,59 @@ class HubTest {
                                 answer.write(piece)
                             }
                             assertTrue(answer.toString("UTF-8").isNotBlank())
+                            val format=Native.templateName(h)
+                            assertTrue(format in setOf("jinja","builtin","chatml"))
+                            val follow=arrayOf("A","B","C").map { it.encodeToByteArray() }.toTypedArray()
+                            assertTrue(Native.prepare(h,follow,0,"chatml".encodeToByteArray(),true)>0)
+                            assertEquals("chatml",Native.templateName(h))
+                            while(Native.prefill(h)) { }
+                            Native.next(h)
                             Native.reset(h)
-                            println("KIVRIM_JNI_OK promptTokens=$n outputBytes=${answer.size()}")
+                            println("KIVRIM_JNI_OK format=$format promptTokens=$n outputBytes=${answer.size()}")
                         } finally { Native.close(h) }
                     }
                 } finally { tmp.delete() }
             }
+        }
+    }
+
+    @Test fun optionalGemmaCheck() {
+        if (System.getenv("KIVRIM_GEMMA_CHECK")!="1") return
+        check(System.getenv("KIVRIM_JNI_CHECK")=="1")
+        runBlocking {
+            val file=Hub.files("sinanelms/Gemma4-E2B-Turkish-Legal-QA-v4-GGUF")
+                .single { it.name=="Gemma4-E2B-Turkish-Legal-QA-v4-Q5_K_M.gguf" }
+            require(file.size in 3_000_000_000L..4_000_000_000L && file.digest!=null)
+            val tmp=File.createTempFile("kivrim-gemma",".part")
+            try {
+                Hub.download(file,tmp) { _,_ -> }
+                println("KIVRIM_GEMMA_FILE revision=${file.revision} bytes=${tmp.length()}")
+                val h=Native.open(tmp.absolutePath.encodeToByteArray(),2)
+                try {
+                    val first="Türkçe bir cümle ile selam ver."
+                    val input=arrayOf(first.encodeToByteArray())
+                    val n=Native.prepare(h,input,0,byteArrayOf(),false)
+                    val format=Native.templateName(h)
+                    assertTrue(format in setOf("jinja","gemma4"))
+                    assertTrue(n>0)
+                    val raw=java.io.ByteArrayOutputStream()
+                    if(Native.thinkingPrefix(h)) raw.write("<think>".encodeToByteArray())
+                    while(Native.prefill(h)) { }
+                    for(i in 1..128) {
+                        val piece=Native.next(h) ?: break
+                        raw.write(piece)
+                        if(i>=20 && parseReply(raw.toString("UTF-8"),true).answer.isNotBlank()) break
+                    }
+                    val reply=parseReply(raw.toString("UTF-8"),false)
+                    assertTrue(reply.answer.isNotBlank())
+                    val follow=arrayOf(first,reply.answer,"Kısalt.").map { it.encodeToByteArray() }.toTypedArray()
+                    assertTrue(Native.prepare(h,follow,-1,byteArrayOf(),false)>n)
+                    assertTrue(Native.prepare(h,follow,1,"gemma4".encodeToByteArray(),true)>n)
+                    assertTrue(Native.thinkingPrefix(h))
+                    assertEquals("gemma4",Native.templateName(h))
+                    println("KIVRIM_GEMMA_OK format=$format promptTokens=$n answerChars=${reply.answer.length}")
+                } finally { Native.close(h) }
+            } finally { tmp.delete() }
         }
     }
 }

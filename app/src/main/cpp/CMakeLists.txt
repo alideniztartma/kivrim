@@ -12,7 +12,14 @@ FetchContent_Declare(llama_src
     URL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/7d9b57b782f3a37bbbae382aa725c459ff0b5705)
 FetchContent_MakeAvailable(llama_src)
 add_library(kivrim SHARED bridge.cpp)
-target_link_libraries(kivrim PRIVATE llama)
+# Only include the pinned text template interpreter, without the server or tools.
+set(COMMON ${llama_src_SOURCE_DIR}/common)
+target_sources(kivrim PRIVATE
+    ${COMMON}/json.cpp ${COMMON}/unicode.cpp
+    ${COMMON}/jinja/lexer.cpp ${COMMON}/jinja/parser.cpp
+    ${COMMON}/jinja/runtime.cpp ${COMMON}/jinja/string.cpp ${COMMON}/jinja/value.cpp)
+target_include_directories(kivrim PRIVATE ${COMMON})
+target_link_libraries(kivrim PRIVATE llama vendor::nlohmann)
 if(ANDROID)
     target_link_libraries(kivrim PRIVATE android log)
 else()

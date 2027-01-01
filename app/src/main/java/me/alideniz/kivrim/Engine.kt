@@ -9,7 +9,9 @@ import kotlinx.coroutines.ensureActive
 internal object Native {
     init { System.loadLibrary("kivrim") }
     external fun open(path: ByteArray, threads: Int): Long
-    external fun prepare(handle: Long, messages: Array<ByteArray>): Int
+    external fun prepare(handle: Long, messages: Array<ByteArray>, thinking:Int,
+                         preset:ByteArray, retry:Boolean): Int
+    external fun templateName(handle:Long):String
     external fun thinkingPrefix(handle: Long): Boolean
     external fun prefill(handle: Long): Boolean
     external fun next(handle: Long): ByteArray?
@@ -17,12 +19,24 @@ internal object Native {
     external fun close(handle: Long)
 }
 
-data class Stats(val firstMs: Long, val count: Int, val rate: Double, val capped: Boolean)
+enum class Template(val key:String, val label:String) {
+    AUTO("","Otomatik"), GEMMA4("gemma4","Gemma 4"), GEMMA("gemma","Gemma 1–3"),
+    CHATML("chatml","ChatML / Qwen"), LLAMA3("llama3","Llama 3"), MISTRAL("mistral-v3","Mistral"),
+    PHI3("phi3","Phi 3"), DEEPSEEK("deepseek3","DeepSeek 3"), PLAIN("plain","Düz metin")
+}
+
+fun templateLabel(key:String):String = when(key) {
+    "jinja" -> "Modelin şablonu (Jinja)"
+    "builtin" -> "Yerleşik şablon"
+    else -> Template.entries.firstOrNull { it.key==key }?.label ?: "Otomatik"
+}
+
+data class Stats(val firstMs: Long, val count: Int, val rate: Double, val capped: Boolean, val format:String)
 
 interface Engine : AutoCloseable {
     fun clearContext()
     fun load(file: File)
-    suspend fun reply(turns: List<String>, onText: (String) -> Unit): Stats
+    suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, onText: (String) -> Unit): Stats
 }
 
 // Only accessed on one dedicated dispatcher. Cancellation is polled between batches/tokens.
@@ -38,10 +52,12 @@ class GgufEngine : Engine {
         handle = Native.open(file.absolutePath.encodeToByteArray(), 4)
         check(handle != 0L)
     }
-    override suspend fun reply(turns: List<String>, onText: (String) -> Unit): Stats {
+    override suspend fun reply(turns: List<String>, mode:Thinking, template:Template, retry:Boolean, onText: (String) -> Unit): Stats {
         val start = SystemClock.elapsedRealtime()
         val context = currentCoroutineContext()
-        val size = Native.prepare(handle, turns.map { it.encodeToByteArray() }.toTypedArray())
+        val thinking = when(mode) { Thinking.AUTO -> 0; Thinking.ON -> 1; Thinking.OFF -> -1 }
+        val size = Native.prepare(handle, turns.map { it.encodeToByteArray() }.toTypedArray(),
+            thinking,template.key.encodeToByteArray(),retry)
         do { context.ensureActive() } while (Native.prefill(handle))
         val limit = minOf(2560, 4096 - size)
         val buffer = ByteArrayOutputStream()
@@ -69,6 +85,6 @@ class GgufEngine : Engine {
         val answer = buffer.toString("UTF-8")
         check(answer.isNotBlank()) { "empty" }
         onText(answer)
-        return Stats(first-start, count, (count-1)*1000.0/elapsed.coerceAtLeast(1), count==limit)
+        return Stats(first-start, count, (count-1)*1000.0/elapsed.coerceAtLeast(1), count==limit,Native.templateName(handle))
     }
 }

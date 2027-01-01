@@ -6,6 +6,7 @@
 #include <string>
 #include <stdexcept>
 #include "reuse.h"
+#include "chat_format.h"
 
 namespace {
 using Tokens = std::vector<llama_token>;
@@ -16,6 +17,7 @@ struct Session {
     llama_context *ctx = nullptr;
     llama_sampler *sampler = nullptr;
     Tokens cache, prompt;
+    kivrim::ChatFormat formatter;
     bool thinkPrefix = false;
     ~Session() {
         if (sampler) llama_sampler_free(sampler);
@@ -57,21 +59,21 @@ extern "C" JNIEXPORT jlong JNICALL ENTRY(open)(JNIEnv *e, jobject, jbyteArray pa
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 0;
         s->model = llama_model_load_from_file(bytes(e,path).c_str(),mp);
-        if (!s->model || !llama_model_chat_template(s->model,nullptr)) throw std::runtime_error("model");
+        if (!s->model) throw std::runtime_error("model");
+        s->formatter.init(s->model);
         auto cp = llama_context_default_params();
         cp.n_ctx = context;
         cp.n_batch = cp.n_ubatch = batch;
         cp.n_threads = cp.n_threads_batch = std::clamp<int>(threads,1,8);
         s->ctx = llama_init_from_model(s->model,cp);
-        s->sampler = llama_sampler_init_greedy();
-        if (!s->ctx || !s->sampler || !llama_get_memory(s->ctx)) throw std::runtime_error("memory");
+        if (!s->ctx || !llama_get_memory(s->ctx)) throw std::runtime_error("memory");
         s->cache.reserve(context);
         return reinterpret_cast<jlong>(s.release());
     } catch (...) { fail(e,"load"); return 0; }
 }
 
 // Input alternates user / assistant and always ends with a user message.
-extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobjectArray a) {
+extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobjectArray a, jint thinking, jbyteArray preset, jboolean retry) {
     try {
         auto& s = get(h);
         const int n = e->GetArrayLength(a);
@@ -85,23 +87,35 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
             e->DeleteLocalRef(b);
             chat[i] = {i%2 ? "assistant" : "user", text[i].c_str()};
         }
-        auto tmpl = llama_model_chat_template(s.model,nullptr);
+        const auto choice=bytes(e,preset);
+        if (thinking && s.formatter.useModeDirective(choice)) {
+            text.back() += thinking>0 ? "\n/think" : "\n/no_think";
+            chat.back().content=text.back().c_str();
+        }
+        if (s.sampler) { llama_sampler_free(s.sampler); s.sampler=nullptr; }
+        if (retry) {
+            s.sampler=llama_sampler_chain_init(llama_sampler_chain_default_params());
+            if (!s.sampler) throw std::runtime_error("sampler");
+            llama_sampler_chain_add(s.sampler,llama_sampler_init_top_k(40));
+            llama_sampler_chain_add(s.sampler,llama_sampler_init_top_p(0.92f,1));
+            llama_sampler_chain_add(s.sampler,llama_sampler_init_temp(0.7f));
+            llama_sampler_chain_add(s.sampler,llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
+        } else s.sampler=llama_sampler_init_greedy();
+        if (!s.sampler) throw std::runtime_error("sampler");
         auto vocab = llama_model_get_vocab(s.model);
-        std::vector<char> buf(8192);
         for (int first=0; first<n; first+=2) {
-            auto format = [&] {
-                return llama_chat_apply_template(tmpl,chat.data()+first,n-first,true,buf.data(),buf.size());
-            };
-            int len = format();
-            if (len >= int(buf.size())) { buf.resize(len+1); len = format(); }
-            if (len<=0 || len>=int(buf.size())) throw std::runtime_error("template");
-            // Some templates start the thinking block before decoding begins.
-            const std::string formatted(buf.data(),len);
-            auto tail=formatted.find_last_not_of(" \n\t\r");
-            s.thinkPrefix = tail!=std::string::npos && tail>=6 &&
-                formatted.compare(tail-6,7,"<think>")==0;
+            const auto formatted=s.formatter.format(chat.data()+first,n-first,thinking,choice);
+            s.thinkPrefix = kivrim::endsWith(formatted,"<think>") ||
+                kivrim::endsWith(formatted,"<|channel>thought");
             s.prompt.resize(context);
-            int count = llama_tokenize(vocab,buf.data(),len,s.prompt.data(),context,true,true);
+            // A Jinja template may already supply BOS. Avoid duplicate BOS and trailing EOS.
+            int count=llama_tokenize(vocab,formatted.data(),formatted.size(),s.prompt.data(),context,false,true);
+            if (count>0 && count<context && llama_vocab_get_add_bos(vocab) &&
+                    llama_vocab_bos(vocab)!=LLAMA_TOKEN_NULL && s.prompt.front()!=llama_vocab_bos(vocab)) {
+                std::move_backward(s.prompt.begin(),s.prompt.begin()+count,s.prompt.begin()+count+1);
+                s.prompt[0]=llama_vocab_bos(vocab);
+                ++count;
+            }
             if (count < 0 || count > context-512) continue;
             if (!count) throw std::runtime_error("empty");
             s.prompt.resize(count);
@@ -113,6 +127,11 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
         fail(e,"length");
     } catch (...) { fail(e,"format"); }
     return 0;
+}
+
+extern "C" JNIEXPORT jstring JNICALL ENTRY(templateName)(JNIEnv *e,jobject,jlong h) {
+    try { return e->NewStringUTF(get(h).formatter.used.c_str()); }
+    catch (...) { fail(e,"templateName"); return nullptr; }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(thinkingPrefix)(JNIEnv *e,jobject,jlong h) {
@@ -141,8 +160,12 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENTRY(next)(JNIEnv *e,jobject,jlong h) {
         if (len==0) {
             // A few vocabularies mark these delimiters as special tokens.
             const int n=llama_token_to_piece(vocab,token,out,sizeof(out),0,true);
-            if ((n==7 && std::string(out,n)=="<think>") ||
-                (n==8 && std::string(out,n)=="</think>")) len=n;
+            if (n>0) {
+                const std::string piece(out,n);
+                if (piece=="<turn|>" || piece=="<|turn>") return nullptr;
+                if (piece=="<think>" || piece=="</think>" || piece=="<|channel>" ||
+                    piece=="<channel|>" || piece=="<|channel>thought") len=n;
+            }
         }
         if (len<0) throw std::runtime_error("piece");
         s.decode(&token,1);

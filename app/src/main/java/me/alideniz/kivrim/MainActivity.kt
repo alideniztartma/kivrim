@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Conversation(vm: ChatModel) {
     val ui by vm.state.collectAsStateWithLifecycle()
+    val chats by vm.chats.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<Int?>(null) }
     val installed by vm.models.collectAsStateWithLifecycle()
     val transfers by vm.transfers.collectAsStateWithLifecycle()
     var mode by rememberSaveable(ui.active) { mutableStateOf(Thinking.AUTO) }
@@ -95,7 +97,7 @@ private fun Conversation(vm: ChatModel) {
     val ready = ui.stage==Stage.READY
     val scroll=rememberLazyListState()
     val follow by remember { derivedStateOf { scroll.firstVisibleItemIndex==0 && scroll.firstVisibleItemScrollOffset<64 } }
-    LaunchedEffect(ui.turns.size) { if (ui.turns.isNotEmpty()) scroll.scrollToItem(0) }
+    LaunchedEffect(ui.chatId,ui.turns.size) { if (ui.turns.isNotEmpty()) scroll.scrollToItem(0) }
     LaunchedEffect(ui.turns.lastOrNull()?.answer?.length) {
         if (writing && follow && !scroll.isScrollInProgress) scroll.scrollToItem(0)
     }
@@ -108,17 +110,21 @@ private fun Conversation(vm: ChatModel) {
     BackHandler(drawer.isOpen) { closeDrawer() }
     ModalNavigationDrawer(drawerState=drawer,gesturesEnabled=!sheet,drawerContent={
         ModalDrawerSheet(drawerContainerColor=Base,modifier=Modifier.fillMaxWidth(0.84f)) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(12.dp)) {
+                item {
                 Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(vertical=22.dp,horizontal=10.dp)) {
                     Logo(44.dp)
                     Text("Kıvrım",Modifier.weight(1f).padding(start=12.dp),fontWeight=FontWeight.Bold,fontSize=23.sp)
                     IconButton(onClick={closeDrawer()},modifier=Modifier.semantics {contentDescription="Menüyü kapat"}) { Text("×",fontSize=24.sp) }
                 }
                 if(!waiting && !writing) NavigationDrawerItem(label={Text("Yeni sohbet")},selected=false,onClick={
-                    if(ready) vm.clear()
+                    vm.clear()
                     draft=""
                     closeDrawer()
                 },icon={Text("＋",fontSize=20.sp)})
+                if(!waiting && !writing) NavigationDrawerItem(label={Text("Geçici sohbet")},
+                    selected=ui.temporary,onClick={vm.clear(true);draft="";closeDrawer()},
+                    icon={Text("◌",fontSize=22.sp)})
                 NavigationDrawerItem(label={Text("Modeller")},selected=false,onClick={
                     closeDrawer()
                     models()
@@ -131,11 +137,21 @@ private fun Conversation(vm: ChatModel) {
                     Text("Kod modu",Modifier.weight(1f))
                     Switch(checked=code,onCheckedChange={code=it})
                 }
+                if(ready || writing) FormatPicker(ui,vm::chooseTemplate)
+                }
+                chatList(chats,ui.chatId,!writing && !waiting,open={ id ->
+                    if(id!=ui.chatId) { draft=""; vm.openChat(id) }
+                    closeDrawer()
+                },delete=vm::deleteChat)
+                item {
                 HorizontalDivider(Modifier.padding(vertical=15.dp),color=Panel)
                 Text(ui.name,color=Mint)
                 Text("llama.cpp  ·  CPU  ·  4 iş parçacığı\n4.096 token bağlamı",color=Muted,fontSize=13.sp)
                 ui.loadMs?.let { Text("Yükleme süresi $it ms",color=Muted,fontSize=13.sp) }
-                Text("Sohbetler yalnızca bu oturumda tutulur.",color=Muted,fontSize=13.sp,modifier=Modifier.padding(top=10.dp))
+                ui.stats?.let { Text("Kullanılan biçim · "+templateLabel(it.format),color=Muted,fontSize=13.sp) }
+                Text("Sohbetler bu telefonda saklanır. Geçici sohbetler ve düşünme bölümleri kaydedilmez.",
+                    color=Muted,fontSize=13.sp,modifier=Modifier.padding(top=10.dp))
+                }
             }
         }
     }) {
@@ -160,14 +176,14 @@ private fun Conversation(vm: ChatModel) {
                 }
                 AnimatedContent(ui.stage,label="Durum") { stage ->
                     Text(when(stage) {
-                        Stage.EMPTY -> "Kıvrım"
+                        Stage.EMPTY -> if(ui.temporary) "Geçici sohbet" else "Kıvrım"
                         Stage.LOADING -> "Hazırlanıyor"
-                        Stage.READY -> "Cihazda"
+                        Stage.READY -> if(ui.temporary) "Geçici sohbet" else "Cihazda"
                         Stage.GENERATING -> "Yanıt yazıyor"
                     },color=Muted,fontSize=12.sp)
                 }
             }
-            IconButton(onClick={vm.clear();draft=""},enabled=ready && ui.turns.isNotEmpty(),
+            IconButton(onClick={vm.clear();draft=""},enabled=!waiting && !writing && (ui.temporary || ui.turns.isNotEmpty()),
                 modifier=Modifier.semantics { contentDescription="Yeni sohbet" }) { Text("＋",fontSize=26.sp) }
         }
 
@@ -189,14 +205,17 @@ private fun Conversation(vm: ChatModel) {
                     alpha=move.value; translationY=(1f-move.value)*32.dp.toPx()
                 },state=scroll,reverseLayout=true,
                 contentPadding=PaddingValues(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(26.dp,Alignment.Top)) {
-                items(ui.turns.size,key={ui.turns.lastIndex-it}) { i ->
+                items(ui.turns.size,key={"${ui.chatId}-${ui.turns.lastIndex-it}"}) { i ->
                     val t=ui.turns[ui.turns.lastIndex-i]
                     Column(Modifier.fillMaxWidth().animateItem()) {
                         Surface(Modifier.align(Alignment.End).widthIn(max=310.dp),color=Panel,
                             shape=RoundedCornerShape(21.dp,21.dp,5.dp,21.dp)) {
                             SelectionContainer { Text(t.query,Modifier.padding(16.dp),fontSize=17.sp,lineHeight=24.sp) }
                         }
-                        Spacer(Modifier.height(17.dp))
+                        if(ready || writing) TextButton(enabled=ready,
+                            onClick={editing=ui.turns.lastIndex-i},modifier=Modifier.align(Alignment.End)) {
+                            Text("Düzenle",fontSize=13.sp,color=Muted)
+                        } else Spacer(Modifier.height(17.dp))
                         if (t.model.isNotBlank()) Text(t.model,color=Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
                         if(t.thinking || t.notes.isNotBlank()) ThoughtSection(t)
                         if(!t.thinking && t.answer.isBlank() && writing && i==0) LinearProgressIndicator(Modifier.padding(top=10.dp).width(66.dp))
@@ -205,6 +224,10 @@ private fun Conversation(vm: ChatModel) {
                             if(block.language==null) SelectionContainer {
                                 Text(block.text,Modifier.padding(vertical=6.dp),fontSize=17.sp,lineHeight=26.sp)
                             } else CodeBlock(block)
+                        }
+                        if(ready || writing && i!=0) TextButton(enabled=ready,
+                            onClick={vm.revise(ui.turns.lastIndex-i)}) {
+                            Text("↻  Yeniden oluştur",color=Mint,fontSize=13.sp)
                         }
                     }
                 }
@@ -250,6 +273,14 @@ private fun Conversation(vm: ChatModel) {
             }
         }
     }
+    }
+    editing?.let { index ->
+        if(ready) ui.turns.getOrNull(index)?.let { turn ->
+            EditQuestion(turn,ui.temporary,close={editing=null}) { text ->
+                editing=null
+                vm.revise(index,text)
+            }
+        }
     }
     if(sheet) Catalog(ui,vm,installed,transfers,startHub,dismiss={sheet=false},
         local={sheet=false;choose()},download={startDownload(it)})
