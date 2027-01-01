@@ -14,14 +14,17 @@ sealed interface AgentDecision {
 // Only a reviewed proposal, never an executable action, can emerge from the model.
 fun agentPrompt(now:LocalDateTime):String = """
 Sen Kıvrım'ın yerel görev seçicisisin. Şimdi ${now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))}.
-Son kullanıcı mesajını değerlendir. Sadece bir JSON nesnesi yaz; yorum ve Markdown yazma.
-Bilgi isteyen sohbet veya nasıl yapılır sorusu ise {"kind":"CHAT"}. Rica ya da soru biçiminde doğrudan bir telefon işlemi isteniyorsa TASK seç. Desteklenmeyen bir dış işlem, birden çok ayrı işlem,
-silme, iptal, tekrarlı görev, mesaj gönderme veya cihazı genel kontrol etme isteği ise {"kind":"UNSUPPORTED"}.
-Açık bir telefon görevi ise {"kind":"TASK","tool":"ALARM","title":"Uyan","date":"YYYY-MM-DD","clock":"07:30","minutes":""}.
-tool yalnız ALARM (bir sonraki saat), TIMER (1–1440 dakika), EVENT (takvim etkinliği), REMINDER (yerel bildirim) olabilir.
-Başlık kısa Türkçe; kullanıcı başlık vermediyse araç adını kullan. Belirsiz tarih/saat/süreyi uydurma, boş bırak. Tarih açıkça isteniyorsa yaz.
-Bir zaman aralığı veya birden çok görev seçildiyse UNSUPPORTED. Hiçbir eylemi çalıştırdığını iddia etme.
-Sadece taslak çıkar: kullanıcının ayrıca onaylaması gerekir.
+Bugün: ${now.toLocalDate()}. Yarın: ${now.toLocalDate().plusDays(1)}.
+Yalnız bir JSON nesnesi yaz. Markdown ve başka metin yok. Açıkça istenen tek telefon işlemi için TASK; bilgi sorusu için CHAT; desteklenmeyen işlem veya birden çok ayrı işlem için UNSUPPORTED.
+Sadece ALARM (bir sonraki saat), TIMER (dakika), EVENT (takvim), REMINDER (bildirim).
+Tarih YYYY-MM-DD, clock 24 saat HH:mm, minutes tam sayı. Eksikleri uydurma: "". Başlık kısa Türkçe. İşlem yaptığını iddia etme.
+Farklı örnekler:
+"Bugün saat 21:45 için alarm ayarla" -> {"kind":"TASK","tool":"ALARM","title":"Alarm","date":"${now.toLocalDate()}","clock":"21:45","minutes":""}
+"3 dakika say" -> {"kind":"TASK","tool":"TIMER","title":"Sayaç","date":"","clock":"","minutes":3}
+"Yarın 11:20'de kitap almayı hatırlat" -> {"kind":"TASK","tool":"REMINDER","title":"Kitap al","date":"${now.toLocalDate().plusDays(1)}","clock":"11:20","minutes":""}
+"Yarın 10:15'te 20 dakika matematik çalışmasını takvime ekle" -> {"kind":"TASK","tool":"EVENT","title":"Matematik","date":"${now.toLocalDate().plusDays(1)}","clock":"10:15","minutes":20}
+"Felsefe nedir?" -> {"kind":"CHAT"}
+"WhatsApp mesajı gönder" -> {"kind":"UNSUPPORTED"}
 """.trimIndent()
 
 fun parseAgentDecision(text:String):AgentDecision {

@@ -5,6 +5,7 @@
 - Kullanıcı modelin girişte hızlı hazırlanmasını ve telefonu yormadan kendi kendine çalışmasını istiyor. Akıllı Uyku: son seçili model görünür girişte otomatik, gereksiz model indeks taraması yok; hızlı dönüş için 2 dk sıcak, pil/bellek baskısında erken kapatma. Bir süreçte UI/rutin motorlarına tek sahiplik kilidi. Fiziksel hızlı yükleme ve enerji kazanımı henüz ölçülmedi.
 - İsteğe bağlı günlük yerel metin rutini: yalnız şarjda/boşta/düşük olmayan pil, küçük GGUF, 2 CPU thread, 2048 bağlam, 128 token ve 90 saniye üretim sınırı. Kullanıcı açıkça planlar; iptal ve bildirim sonucu lokal. Native yükleme anlık garanti değildir, model dış işlem yürütmez.
 - Yerel Python 4, TR30 ve 8192 C++ kontrolleri geçti. ModelGate, cihaz koşulu, boyut ve rutin UI testleri eklendi; Android CI/gerçek telefon bekleniyor. versionCode 11, aynı özel test imzası.
+- 0.8 gerçek Qwen2.5 1.5B kabul ölçümü 2/4: sayaç ve hatırlatma doğru, alarm ve takvim başarısız. 0.9 basit saat komutunu Ajan açıkken de yerel ayrıştırıcıya verir; model seçici promptuna farklı tarih/saat örnekleri ve daha açık bugün/yarın bilgisi eklendi. Yeni Qwen testi ham kullanıcı verisi olmadan yalnız kurgu alan sonuçlarını ölçer.
 
 ## 1 Ocak 2027 • 0.8.0 denemesi
 

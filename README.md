@@ -70,7 +70,7 @@ Sol menüde **Akıllı Uyku → Günlük yerel rutin** bölümünde en fazla 1,5
 
 ## Ajan modu (0.8)
 
-Bir GGUF modelini aç, mesaj kutusunun üstünde **Ajan** seçeneğini etkinleştir. Örneğin “Yarın 16.00’da 45 dakika fizik çalışmam için takvime bir etkinlik ekle” yaz. Yerel model dört izinli araçtan birini seçip düzenlenebilir bir görev taslağı hazırlar. Doğru başlık, gün, saat ve süreyi kontrol edip onayla. İptal etmek hiçbir işlem yapmaz. Sıradan bir soru seçilirse sohbet yanıtı üretilir; desteklenmeyen istek veya hatalı model çıktısı işlem başlatmaz. Basit alarm ve sayaçlar Ajan kapalıyken de çalışır; model kapalıysa doğrudan komut yolunu kullan.
+Bir GGUF modelini aç, mesaj kutusunun üstünde **Ajan** seçeneğini etkinleştir. Örneğin “Yarın 16.00’da 45 dakika fizik çalışmam için takvime bir etkinlik ekle” yaz. Yerel model dört izinli araçtan birini seçip düzenlenebilir bir görev taslağı hazırlar. Doğru başlık, gün, saat ve süreyi kontrol edip onayla. İptal etmek hiçbir işlem yapmaz. Sıradan bir soru seçilirse sohbet yanıtı üretilir; desteklenmeyen istek veya hatalı model çıktısı işlem başlatmaz. Basit, açık alarm ve sayaç komutları 0.9 ile Ajan açıkken bile hızlı, modelsiz yoldan çözülür; diğer görevleri Ajan modeli önerir.
 
 İşlem yeteneği dört araçla sınırlıdır: alarm, sayaç, takvim etkinliği, yerel hatırlatma. Çok adımlı görev, uygulama kontrolü, mesaj gönderme veya tekrarlanan rutinler henüz desteklenmez. Model çıktısı icra komutu değildir. Takvim ve Saat uygulamasına aktarım tamamlanmış bir kayıt olarak gösterilmez. Modelin anlayışı seçtiğin GGUF'a bağlıdır.
 

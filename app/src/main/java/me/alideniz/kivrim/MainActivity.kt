@@ -361,6 +361,7 @@ private fun Conversation(vm: ChatModel,openRoutine:Boolean=false,routineOpened:(
                 when {
                     agentWorking -> agentJob?.cancel()
                     writing -> vm.stop()
+                    directClock!=null -> { focus.clearFocus(); clockRequest=directClock }
                     agent && ready && !code -> {
                         focus.clearFocus()
                         val request=draft.trim()
@@ -389,7 +390,6 @@ private fun Conversation(vm: ChatModel,openRoutine:Boolean=false,routineOpened:(
                             }
                         }
                     }
-                    directClock!=null -> { focus.clearFocus(); clockRequest=directClock }
                     !ready -> models()
                     else -> { focus.clearFocus(); vm.send(draft,code,mode); draft="" }
                 }

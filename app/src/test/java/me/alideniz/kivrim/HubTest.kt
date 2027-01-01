@@ -177,7 +177,7 @@ class HubTest {
                             Tool.EVENT -> task.date=="2027-01-02" && task.clock=="16:00" && task.length()==45
                         }
                         if(ok) correct++
-                        println("KIVRIM_AGENT_CASE ${index+1} ok=$ok")
+                        println("KIVRIM_AGENT_CASE ${index+1} ok=$ok decision=${plan?.javaClass?.simpleName} tool=${task?.tool} date=${task?.date} clock=${task?.clock} minutes=${task?.minutes}")
                     }
                     println("KIVRIM_AGENT_RESULT $correct/${cases.size}")
                     assertEquals(cases.size,correct)
