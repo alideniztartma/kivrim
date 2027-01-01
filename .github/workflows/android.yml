@@ -34,7 +34,12 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.1.13356709" "cmake;3.22.1"
       - name: Android unit and interface tests
-        run: gradle --no-daemon testDebugUnitTest
+        run: |
+          set -o pipefail
+          if ! gradle --no-daemon testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/tests.log"; then
+            grep -Eq 'HTTP response code: (429|5[0-9]{2})|Failed to fetch maven artifact' "$RUNNER_TEMP/tests.log" || exit 1
+            ANDROID_TEST_REPO=https://maven-central.storage-download.googleapis.com/maven2 gradle --no-daemon testDebugUnitTest
+          fi
       - name: Unsigned release APK
         run: gradle --no-daemon assembleRelease -PkivrimPreview=${{ contains(github.event.head_commit.message, '[preview]') }}
       - name: Prepare local signing dependency

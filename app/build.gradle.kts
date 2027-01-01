@@ -55,5 +55,6 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", System.getenv("ANDROID_TEST_REPO") ?: "https://repo.maven.apache.org/maven2")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
