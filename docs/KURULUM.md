@@ -56,6 +56,8 @@ Android paket adını, aynı imza sertifikasını ve artan versionCode değerini
 - [ ] Görevlerde hatalı model çıktısını, elle düzeltmeyi, çift dokunuşu, vazgeçmeyi ve izin reddini dene. Öneriyle onay arasında takvime başka bir etkinlik ekle. Çakışma gösterilmeli.
 - [ ] Alarm ve sayaç isteklerini uyumlu uygulama varken ve yokken dene. Hatırlatmayı planla, iptal et ve ayrı bir hatırlatmanın ekran kilidinde ulaşmasını kontrol et.
 
+- [ ] 0.7'de model yüklü değilken “yarın sabah 7'ye alarm kur” yaz; saati/tarihi kontrol et, iptal et, tekrar dene ve Samsung Saat'te oluşan alarmı doğrula. “Alarm kur” saati seçtirmeli; “alarm nasıl kurulur?” araç çalıştırmamalı. 5 dakika sayacı ve uçak modu ayrı kontrol edilmeli.
+
 ## Arayüz kontrolü
 
 TemporaryTest, Robolectric ile Android 14 üzerinde uygulamayı açar. Geçici sohbet düğmesinin sağ üstte olmasını ve taslak davranışını denetler. Görev formu ve Android aktarım istekleri de test edilir. ProfileSheetTest sistem talimatını ve düzeyi değiştirip kaydeder. Yalnızca boş test ekranlarının çıktıları app/build/ui-checks içinde tutulur. İlk çalışmada Android test ortamının bağımlılıkları indirilir.

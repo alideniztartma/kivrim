@@ -59,3 +59,7 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 
 - S25 denemesinin `-PkivrimHtp=true` derlemesi için docs/KURULUM.md içindeki iki kitaplık gereklidir. Normal derlemede NPU kontrolü görünmez. Sabitlenmiş motoru değiştirirken araç zinciri sürümlerini ve yerel ağaç kimliğini de yenile.
 - Hız karşılaştırmasında desteklenmeyen düzeni başarılı sayma. Gerçek donanım doğrulaması için fiziksel cihaz gerekir.
+
+## 0.7 ile değişenler
+
+- ClockCommand yalnız kullanıcının açık tek saat komutunu yerel olarak tanır; model metni veya kod modu bu yola girmez. ClockConfirm tek onaydan önce kesin saat/günü gösterir, iptal taslağı korur ve Saat uygulamasına gönderim yapılmasını gerçek alarm kurulumu diye sunmaz. Saat uygulamasının davranışı fiziksel telefonda doğrulanmalıdır.

@@ -110,6 +110,9 @@ private fun Conversation(vm: ChatModel) {
     var startHub by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
+    var clockRequest by remember { mutableStateOf<ClockCommand?>(null) }
+    var clockStatus by remember { mutableStateOf("") }
+    val directClock=remember(draft,code) { if(code) null else clockCommand(draft) }
     var pending by remember { mutableStateOf<Destination?>(null) }
     val waiting = ui.stage==Stage.LOADING
     val writing = ui.stage==Stage.GENERATING
@@ -131,6 +134,7 @@ private fun Conversation(vm: ChatModel) {
         pending=null
         focus.clearFocus()
         draft=nextDraft(ui.temporary,ui.turns.isNotEmpty(),draft,to)
+        clockStatus=""
         if(to.id!=null) vm.openChat(to.id) else vm.clear(to.temporary)
     }
     fun navigate(to:Destination) {
@@ -140,7 +144,7 @@ private fun Conversation(vm: ChatModel) {
         if(confirmLeaving(ui.temporary,ui.turns.isNotEmpty(),draft)) pending=to else go(to)
     }
     fun toggleTemporary() = navigate(Destination(temporary=!ui.temporary))
-    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && pending==null) {
+    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && clockRequest==null && pending==null) {
         navigate(Destination())
     }
     BackHandler(drawer.isOpen) { closeDrawer() }
@@ -293,6 +297,8 @@ private fun Conversation(vm: ChatModel) {
             }
         }
         ui.error?.let { Text(it,color=Color(0xFFFFC5AB),modifier=Modifier.padding(8.dp)) }
+        if(clockStatus.isNotBlank()) Text(clockStatus, color=Mint, fontSize=13.sp,
+            modifier=Modifier.padding(horizontal=5.dp,vertical=5.dp))
         val rim by animateColorAsState(when { ui.temporary -> Mint.copy(alpha=0.74f); code -> Mint.copy(alpha=.42f); else -> Color(0xFF393F40) },
             tween(220),label="Geçici sohbet çerçevesi")
         Row(Modifier.fillMaxWidth().padding(bottom=12.dp).background(Color(0xFF1D2122),RoundedCornerShape(29.dp))
@@ -301,7 +307,7 @@ private fun Conversation(vm: ChatModel) {
             IconToggleButton(checked=code,onCheckedChange={code=it},modifier=Modifier.semantics {contentDescription="Kod modu"}) {
                 CodeGlyph(tint,code)
             }
-            BasicTextField(value=draft,onValueChange={ if(it.length<=16000) draft=it },
+            BasicTextField(value=draft,onValueChange={ if(it.length<=16000) { draft=it; clockStatus="" } },
                 textStyle=LocalTextStyle.current.copy(color=Color.White,fontSize=16.sp),maxLines=5,
                 cursorBrush=SolidColor(Mint),modifier=Modifier.weight(1f).padding(horizontal=5.dp),
                 decorationBox={field -> Box {
@@ -319,10 +325,11 @@ private fun Conversation(vm: ChatModel) {
             FilledIconButton(interactionSource=press,enabled=!waiting && (writing || !ready || draft.isNotBlank()),onClick={
                 when {
                     writing -> vm.stop()
+                    directClock!=null -> { focus.clearFocus(); clockRequest=directClock }
                     !ready -> models()
                     else -> { focus.clearFocus(); vm.send(draft,code,mode); draft="" }
                 }
-            },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing) "Durdur" else if(ready) "Gönder" else "Model seç" }) {
+            },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing) "Durdur" else if(ready || directClock!=null) "Gönder" else "Model seç" }) {
                 AnimatedContent(writing,transitionSpec={
                     (fadeIn(tween(120))+scaleIn(initialScale=0.75f)) togetherWith fadeOut(tween(90))
                 },label="Gönder") { stop ->
@@ -334,6 +341,14 @@ private fun Conversation(vm: ChatModel) {
     }
     }
     if(tasks) TaskSheet(vm,draft,ui.active!=null) { tasks=false }
+    clockRequest?.let { request ->
+        ClockConfirm(request,close={clockRequest=null},sent={
+            clockRequest=null
+            draft=""
+            clockStatus=if(request.tool==Tool.ALARM) "Alarm isteği Saat uygulamasına gönderildi. Alarmı oradan kontrol et."
+                else "Sayaç isteği Saat uygulamasına gönderildi. Sayacı oradan kontrol et."
+        })
+    }
     if(backupDialog) AlertDialog(onDismissRequest={backupDialog=false},
         title={Text("Sohbet yedeği")},
         text={Text("Kayıtlı sohbetler şifresiz bir JSON dosyasına yazılır. Geçici sohbetler, düşünme metinleri ve modeller dahil edilmez. İçe aktarırken mevcut sohbetlerin üzerine yazılmaz.")},

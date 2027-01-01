@@ -47,6 +47,22 @@ class TemporaryTest {
         compose.onNodeWithText("Modelle taslak hazırla").assertDoesNotExist()
     }
 
+    @Test fun directClockWithoutModel() {
+        compose.onNode(hasSetTextAction()).performTextInput("07:30 alarm kur")
+        compose.onNodeWithContentDescription("Gönder").performClick()
+        compose.onNodeWithText("Alarm kur").assertIsDisplayed()
+        compose.onNodeWithText("07:30").assertIsDisplayed()
+        compose.onNodeWithText("Onayla").assertIsEnabled()
+        compose.onNodeWithText("Vazgeç").performClick()
+        compose.onNodeWithText("07:30 alarm kur").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.onNode(hasSetTextAction()).performTextInput("alarm kur")
+        compose.onNodeWithContentDescription("Gönder").performClick()
+        compose.onNodeWithText("Saat seç").assertIsDisplayed()
+        compose.onNodeWithText("Onayla").assertIsNotEnabled()
+        compose.onNodeWithText("Vazgeç").performClick()
+    }
+
     @Test fun systemIntents() {
         val task=TaskPlan(Tool.EVENT,"Deneme","2027-01-01","14:30","20")
         val zone=java.time.ZoneOffset.UTC
@@ -58,6 +74,9 @@ class TemporaryTest {
         val alarm=task.copy(tool=Tool.ALARM).intentFor(zone)
         assertEquals(14,alarm.getIntExtra(android.provider.AlarmClock.EXTRA_HOUR,-1))
         assertFalse(alarm.getBooleanExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,true))
+        val direct=task.copy(tool=Tool.ALARM).intentFor(zone,skipClockUi=true)
+        assertTrue(direct.getBooleanExtra(android.provider.AlarmClock.EXTRA_SKIP_UI,false))
+        assertEquals(14,direct.getIntExtra(android.provider.AlarmClock.EXTRA_HOUR,-1))
         assertTrue(runCatching { task.copy(tool=Tool.REMINDER).intentFor(zone) }.isFailure)
     }
 

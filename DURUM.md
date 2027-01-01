@@ -1,5 +1,11 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.7.0 denemesi
+
+- Kullanıcı doğrudan sohbetten alarm kurmanın çalışma biçimini düzelttirmeyi istedi. Önceki sürümde sadece Görevler paneli araç çağırıyordu. 0.7, açık Türkçe alarm ve dakika sayacı komutunu cihazda, model olmadan ayrıştırır; kısa saat ve süre onayı gösterir. Eksik, desteklenmeyen veya tarih ile uyuşmayan giriş çalıştırılmaz. Android Saat uygulamasına açıkça onaylanan istek gönderilir; sonuç fiziksel Saat'ten denetlenir. Kod modu ve normal sohbet korunur.
+- Yeni testler ayrıştırmayı, tarih uyuşmazlığını, geçersiz/olumsuz ifadeleri, onay iptalini ve Android intent eklerini kapsar. Yerelde 4 Python testi, 30 veri kaydı ve 8192 C++ geçişi geçti. Kotlin/Compose ve APK derleme doğrulaması bekleniyor; gerçek telefon testi yok.
+- Aynı paket kimliği, versionCode 9; imzalı dağıtım yalnız 0.4.1–0.6 serisinin özel test imzasıyla ve depo/CI dışında yapılmalı.
+
 ## 1 Ocak 2027 • 0.6.0-s25 deneysel
 
 [54c2028](https://github.com/alideniztartma/kivrim/commit/54c2028f1e4e13717dcab36ec6f110ed722b0050) için [Snapdragon paketlemesi](https://github.com/alideniztartma/kivrim/actions/runs/53138973745) başarılı. CPU varsayılan. Performans ekranında GPU ve NPU ayrı açılabilir. İki düğme de açıkken hız testi dört düzeni dener. Üçlü seçenek katman dağıtır. Donanımın aynı anda çalıştığını göstermez.

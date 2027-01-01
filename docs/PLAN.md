@@ -1,5 +1,11 @@
 # Yol haritası
 
+## 0.7 · Sohbetten saat komutları
+
+- [x] Açık alarm ve sayaç istekleri için modele bağımlı olmayan ayrıştırma, eksik bilgi seçimi ve onay.
+- [x] Bir sonraki oluşumla tarih uyumsuzluğunu engelle; Saat'e aktarımı doğrulanmış kurulum gibi gösterme.
+- [ ] Fiziksel S25 Ultra'da Samsung Saat alarmının gerçekleşmesini, sayaç, iptal ve güncelleme verisini doğrula.
+
 ## 0.6 denemesi
 
 - [x] Hexagon v79 ve Adreno için ayrı motor, oturumluk anahtarlar ve desteklenmeyen bileşimleri eleyen hız testi.

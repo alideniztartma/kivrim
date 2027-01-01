@@ -62,6 +62,10 @@ Mesaj kutusunun üstünden düzeyi değiştirebilirsin. **Otomatik** model şabl
 
 Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thought…<channel|>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
 
+## Sohbetten alarm ve sayaç (0.7)
+
+Mesaj kutusuna **“Yarın sabah 7'ye alarm kur”** veya **“5 dakikalık sayaç başlat”** yaz. Model açık olmasa bile, doğrudan saat onayı gelir. Saati/süreyi kontrol et ve Onayla'ya dokun. Eksik saat sorulur; uygulama tarihi ya da süreyi uydurmaz. İstek telefonun Saat uygulamasına gönderilir; Android'in gerçek alarmı/sayacı oradan kontrol et. Tekrarlı veya bir sonraki saatten daha uzak tarihli alarmları Saat uygulamasında kur. Bu komutlar yerel kurallarla ayrıştırılır; normal sohbet ve kod modu değişmez, model çıktıları işlem başlatmaz.
+
 ## Görevler
 
 Sol menüden **Görevler** ekranını aç. Bir model yüklüyse mesaj kutusundaki taslakla da başlayabilirsin. Örneğin “Yarın 16.00’da takvime 45 dakika fizik çalışması ekle” yazıp **Modelle taslak hazırla** düğmesine bas. Tür, başlık, tarih, saat ve süreyi kontrol et. Gerekli alanları model olmadan da doldurabilirsin. Taslak hazırlanırken hiçbir görev çalıştırılmaz.

@@ -38,7 +38,7 @@ fun TaskPlan.eventRange(zone:ZoneId):Span {
     return Span(start,start+requireNotNull(length())*60000L)
 }
 
-fun TaskPlan.intentFor(zone:ZoneId):Intent = when(tool) {
+fun TaskPlan.intentFor(zone:ZoneId,skipClockUi:Boolean=false):Intent = when(tool) {
     Tool.EVENT -> {
         val span=eventRange(zone)
         Intent(Intent.ACTION_INSERT,CalendarContract.Events.CONTENT_URI)
@@ -50,11 +50,11 @@ fun TaskPlan.intentFor(zone:ZoneId):Intent = when(tool) {
         .putExtra(AlarmClock.EXTRA_MESSAGE,title)
         .putExtra(AlarmClock.EXTRA_HOUR,requireNotNull(time()).hour)
         .putExtra(AlarmClock.EXTRA_MINUTES,requireNotNull(time()).minute)
-        .putExtra(AlarmClock.EXTRA_SKIP_UI,false)
+        .putExtra(AlarmClock.EXTRA_SKIP_UI,skipClockUi)
     Tool.TIMER -> Intent(AlarmClock.ACTION_SET_TIMER)
         .putExtra(AlarmClock.EXTRA_MESSAGE,title)
         .putExtra(AlarmClock.EXTRA_LENGTH,requireNotNull(length())*60)
-        .putExtra(AlarmClock.EXTRA_SKIP_UI,false)
+        .putExtra(AlarmClock.EXTRA_SKIP_UI,skipClockUi)
     Tool.REMINDER -> error("local-only")
 }
 

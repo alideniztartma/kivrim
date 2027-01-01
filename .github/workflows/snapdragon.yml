@@ -1,7 +1,7 @@
 name: Kivrim Snapdragon
 on:
   push:
-    branches: ['kivrim/0.6-hiz-ve-arayuz']
+    branches: ['kivrim/0.6-hiz-ve-arayuz', 'kivrim/0.7-sohbet-alarm']
     paths:
       - 'app/src/**'
       - 'app/build.gradle.kts'
