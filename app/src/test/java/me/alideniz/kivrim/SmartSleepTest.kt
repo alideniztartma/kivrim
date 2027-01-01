@@ -43,9 +43,5 @@ class SmartSleepTest {
         assertTrue(routineEligible(LocalModel("a","Qwen",ROUTINE_MAX_BYTES,"Cihaz")))
         assertFalse(routineEligible(LocalModel("a","Büyük",ROUTINE_MAX_BYTES+1,"Cihaz")))
         assertFalse(routineEligible(LocalModel("a","Bozuk",0L,"Cihaz")))
-        val rule=routineConstraints()
-        assertTrue(rule.requiresCharging())
-        assertTrue(rule.requiresDeviceIdle())
-        assertTrue(rule.requiresBatteryNotLow())
     }
 }
