@@ -1,0 +1,20 @@
+# Geçici: derlenen APK ve resimleri geçici dala koyar.
+name: Ciktilari tasi (gecici)
+on:
+  push:
+    branches: [claude/gecici-ekran-resimleri]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  tasi:
+    runs-on: ubuntu-latest
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}", R: "${{ github.repository }}" }
+        run: |
+          mkdir s && cd s
+          gh run download 53107078805 -R $R -n kivrim-arm64-debug
+          gh run download 53107084500 -R $R -n ekran
+          git init -q -b claude/gecici-sonuc && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Gecici ciktilar"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$R.git" claude/gecici-sonuc
