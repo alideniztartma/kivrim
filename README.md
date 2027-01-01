@@ -4,6 +4,12 @@ Kıvrım, kendi Android telefonunda GGUF modelleriyle Türkçe sohbet etmeni ve 
 
 [Android derlemeleri](https://github.com/alideniztartma/kivrim/actions/workflows/android.yml) · [Kurulum](docs/KURULUM.md) · [Geliştirme durumu](DURUM.md) · [Ajanlar için başlangıç](AGENTS.md)
 
+## 0.5 sürümüne geçiş
+
+0.4.1 ve 0.5.0 için aynı paket adı ve aynı özel test imzası kullanılır. İlk kurulumda doğrudan imzalı 0.5.0 APK’sını seçebilirsin. 0.4.1 kuruluysa silmeden güncelle.
+
+**Eski 0.4.0-dev kurulumu farklı imzalı.** Bu kurulumun kaldırılması içindeki modelleri ve sohbetleri siler. Önce önemli mesajları elle kopyala ve asıl GGUF dosyalarını uygulama dışında sakla. Sohbet yedekleme 0.4.1 ile geldi. 0.4.0-dev verilerini sonradan kurtaramaz.
+
 ## İlk kullanım
 
 1. ARM64 Android cihazına deneme APK’sını yükle. Model dosyaları APK’ya dahil değildir.
@@ -20,7 +26,11 @@ Kıvrım, kendi Android telefonunda GGUF modelleriyle Türkçe sohbet etmeni ve 
 - **Düzenle** ile önceki soruyu değiştir. **Yeniden oluştur** ile etkin modele aynı soruyu tekrar gönder. Normal sohbette önceki konuşma korunur ve değişiklik ayrı bir kayıtta açılır. Geçici sohbette düzenlenen sorudan sonrası değişir.
 - Yalnızca tamamlanan yanıtlar saklanır. Durdurulan bir yanıtın sorusunu daha sonra yeniden gönderebilirsin. Düşünme bölümleri geçmişe yazılmaz.
 
-## 0.4 performans ayarları
+## Sohbet yedeği
+
+Sol menüden **Sohbet yedeği → Dışa aktar** ile kayıtlı sohbetlerini JSON olarak sakla. Dosya şifresizdir. Kaydettiğin konumu dikkatli seç. **İçe aktar** mevcut konuşmaların üzerine yazmaz. En fazla 2.000 sohbet ve 8 MiB desteklenir. Geçici sohbetler, düşünme metinleri, yarım yanıtlar, modeller, ayarlar ve hatırlatmalar yedeğe girmez.
+
+## Performans ayarları
 
 Model açıkken sol menüden **Performans** bölümüne gir. Son yanıtın altındaki süreye dokunarak da açabilirsin. CPU iş parçacığı sayısını ve bağlamı seçip **Modeli yeniden yükle** düğmesine bas. Ayarlar her model için ayrı hatırlanır. Sohbet korunur.
 
@@ -34,18 +44,30 @@ Model açıkken sol menüden **Performans** bölümüne gir. Son yanıtın altı
 
 Bir model beklenmedik çıktı verirse sol menüden **Sohbet şablonu** seçimini değiştirip **Yeniden oluştur** düğmesine bas. Örneğin Gemma 4 E2B için **Gemma 4** seç. Önceki Gemma sürümleri ayrı bir biçim kullanır. Tercih yalnızca açık modelin kopyası için saklanır. Yanıt tamamlandığında menünün alt kısmında kullanılan biçim görünür.
 
-## Düşünme modu
+## Modele özel ayarlar
 
-Mesaj alanının üstündeki menüden yanıt biçimini seç. **Otomatik** ek komut göndermez. **Düşün** ve **Hızlı**, destekleyen şablonlarda düşünme ayarını açar veya kapatır. Gerektiğinde ChatML biçiminde `/think` ve `/no_think` kullanılır. Model bu seçenekleri tanımıyorsa Otomatik kullan. Seçim model değiştiğinde sıfırlanır.
+Model açıkken **Sol menü → Model ayarları** yoluyla sistem talimatını düzenle. Örneğin “Türkçe yaz. Kod örneklerinde önce çalışan en küçük çözümü, ardından bir test ver.” Boş bırakırsan Kıvrım sohbet için ek sistem talimatı göndermez. **Varsayılana dön** metni geri getirir. **Bu model için kaydet** seçeneği talimatı ve düşünme düzeyini yalnız bu model kopyası için saklar. Değişiklik sonraki istekte geçerli olur.
+
+Mesaj kutusunun üstünden düzeyi değiştirebilirsin. **Otomatik** model şablonunun kararına bırakır. **Hızlı** düşünmeyi kapatmayı ister. **Düşük**, **Orta** ve **Yüksek** için hedef üst sınırlar sırasıyla 128, 512 ve 1.536 tokendır. Kullanılabilir bağlam azaldığında yanıt için yer ayrılır. Şablon desteği ve model davranışı değişebilir. Daha yüksek düzey daha uzun sürebilir ve doğruluğu garanti etmez.
 
 Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thought…<channel|>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
+
+## Görevler
+
+Sol menüden **Görevler** ekranını aç. Bir model yüklüyse mesaj kutusundaki taslakla da başlayabilirsin. Örneğin “Yarın 16.00’da takvime 45 dakika fizik çalışması ekle” yazıp **Modelle taslak hazırla** düğmesine bas. Tür, başlık, tarih, saat ve süreyi kontrol et. Gerekli alanları model olmadan da doldurabilirsin. Taslak hazırlanırken hiçbir görev çalıştırılmaz.
+
+- **Takvim** için gün ve süreyi seçip **Takvimde boşluk bul** seçeneğine dokun. Okuma izniyle 09.00–21.00 aralığında boşluk aranır. İzin varsa aktarım öncesi çakışma tekrar kontrol edilir. İzin yoksa saati kendin seçebilirsin. Kaydı telefondaki takvim uygulamasında tamamla.
+- **Hatırlatma** yerel bildirim planlar. Bildirim iznini yeni verdiysen tekrar onayla. Bekleyenleri aynı panelden iptal edebilirsin. Pil kısıtlamaları veya sistem zamanlaması bildirimi geciktirebilir.
+- **Alarm** bir sonraki saat ve dakika için istek gönderir. **Sayaç** dakika cinsinden süre alır. İkisini de telefonun Saat uygulaması işler. Sonucu oradan kontrol et.
+
+Geçici sohbetten ayrıca onayladığın görevler sohbeti kapattığında silinmez. Başka bir uygulamaya aktardığın kayıtlar o uygulamanın eşitleme ayarlarına tabidir.
 
 ## Sınırlar
 
 - Herkese açık, erişim onayı gerektirmeyen, tek dosyalı GGUF sohbet modellerini seç. Parçalı dosyalar ve görüntü ekleri süzülür. Her mimari veya sohbet şablonu desteklenmeyebilir.
 - Modelin boyutu kadar boş alan ve ek 128 MiB pay gerekir. Bir modelin diske sığması RAM'e sığacağını garanti etmez.
 - İndirmeler mobil veri kullanabilir. Ağ kesilince sistem yeniden dener. Sunucu bayt aralığı destekliyorsa ve yayıncı SHA-256 bilgisi verdiyse yarım dosya doğrulanıp sürdürülür. Kullanıcının iptal ettiği aktarım yeniden başlatılmaz. Android'in pil ve arka plan kısıtları gecikmeye neden olabilir.
-- Ajan araçları, takvim, mikrofon ve zamanlanmış rutinler henüz yok.
+- Görevler dört işlemle sınırlı. Mikrofon, otomatik rutinler veya genel telefon denetimi yok.
 - [PocketPal karşılaştırma protokolü](docs/PERFORMANS.md) hazır. Galaxy S25 Ultra hız ölçümü bekliyor.
 
 ## Geliştirme

@@ -1,5 +1,27 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.5.0
+
+[409e167](https://github.com/alideniztartma/kivrim/commit/409e167aab121fe89977bbd5cda63163e18d6341) için [Android çalışması](https://github.com/alideniztartma/kivrim/actions/runs/53137899987) testDebugUnitTest ve assembleRelease adımlarını geçti. İmzasız arşiv ile özel imzalı APK farklı dosyalardır.
+
+- Paket me.alideniz.kivrim, versionCode 7, API 28+, ARM64. Özel test APK’sı 35.205.607 bayt. SHA-256 değeri `8fc89fa2753e4520aa07a0e525542937f52fb7d8e567070518c9824870c346ff`. V2 imzası apksig ve ikinci bir içerik özeti kontrolüyle doğrulandı. 0.4.1 ile sertifikası ve paket adı aynı, sürüm kodu daha yüksek. Eski 0.4.0-dev imzası farklı. Fiziksel cihazda yerinde güncelleme henüz denenmedi.
+- Modele özel sistem talimatı, boş veya varsayılan metin, model başına beş düzey ve etiketli düşünme bütçesi eklendi. Geçmiş seçimi sondan en fazla altı tamamlanan tura kadar ilerler. Etiketsiz metin için ayrıştırıcı hızlı yolu var. Düzeyi değiştirip yeniden oluşturduğunda seçili düzey kullanılır.
+- Görevler ekranında modelle veya elle taslak hazırla. Takvim okuma isteğe bağlıdır. Çakışma denetimi, Saat uygulamasına alarm ve sayaç aktarımı, WorkManager ile yerel hatırlatma ve iptal eklendi. Model doğrudan işlem çalıştıramaz.
+- Yerelde python3 tests/check_fixture.py, python3 -m unittest discover -s tests ve AGENTS.md içindeki g++ komutu geçti. Dört Python testi, 30 senaryonun veri kontrolleri ve 8.192 önbellek geçişi doğrulandı. TR-30 için gerçek model başarı oranı henüz ölçülmedi.
+- İki boş Robolectric ekranının dosya özetleri 0.4 ile aynı. APK’da 11 JNI girişi, beş özgün font, 16 KiB hizalı ARM64 kitaplıkları, takvim okuma ve alarm izinleri doğrulandı. Takvim yazma yetkisi ve model ağırlıkları yok.
+- KIVRIM_TESTS_OK sonucunda 38 test geçti, atlanan veya başarısız test yok. İlk çalışmada Profil ekranında Yüksek seçimi dokunma testiyle doğrulanamadı. Düzey seçilince klavye odağı bırakıldı. Son çalışmada Android 14 Robolectric üzerinde talimatı değiştirme, erişilebilirlik tıklama eylemi ile Yüksek seçme, seçili durumu ve kaydetme sonucu doğrulandı. Görevlerde boş form, takvim ve saat istekleri, hatalı taslaklar, çakışmalar ve tarih denetimleri geçti.
+- Beş canlı işaret de görüldü. KIVRIM_HUB_OK Qwen2.5 dosya başlığını, KIVRIM_RESUME_OK SmolLM2 indirmesinin 1.003.268 bayttan 105.454.144 bayta devam ettiğini ve KIVRIM_JNI_OK 2.048 bağlamla CPU üzerinde 133 bayt üretildiğini doğruladı.
+- KIVRIM_GEMMA_OK ve KIVRIM_PROFILE_OK, Linux JNI üzerinde 3.616.703.552 baytlık Gemma4-E2B-Turkish-Legal-QA-v4-Q5_K_M ile geçti. Jinja girdisi talimatsız 17, varsayılan sistem talimatıyla 56 token oldu. İlk üretimde 8 karakterlik boş olmayan yanıt alındı. Elle Gemma 4 ve Yüksek ile devam isteği hazırlandı. İki tokenlık düşünme kapanışından sonra sonraki token okunabildi. Bu deneme tüm düzeylerin kalitesini, talimata uyma oranını veya telefon hızını ölçmüyor.
+- Fiziksel cihazda henüz denenmeyenler arasında 0.4.1 üstüne 0.5 kurma, JSON yedeğini geri alma, klavye açıkken düzey seçimi, üçüncü taraf saat ve takvim uygulamaları, ekran kilidinde bildirim ve GPU hızları var. Sıradaki iş docs/KURULUM.md listesini iki modelle uygulayıp docs/PERFORMANS.md ölçümlerini doldurmak.
+
+## 1 Ocak 2027 • 0.4.1
+
+[cd6473d](https://github.com/alideniztartma/kivrim/commit/cd6473d871f5cbb4e4ce60cf6b9f23046b4ee8e7) için [Android çalışması](https://github.com/alideniztartma/kivrim/actions/runs/53136831308) başarılı. testDebugUnitTest, assembleRelease ve Qwen2.5 GGUF başlık kontrolü geçti.
+
+- Sohbet yedeği ile dışa aktarma ve geri yükleme eklendi. BackupTest, eksik yanıt ve düşünme metnini dışarıda bırakmayı, çakışan kimliği atlamayı, geçersiz dosyada yazmadan durmayı ve boyut sınırını denetledi.
+- Paket me.alideniz.kivrim, versionCode 6, API 28+, ARM64. İmzalı özel test APK’sı 35.099.055 bayt. SHA-256 değeri `b3bba97ee5e8ea5f2ec0e14e7bacd5a86a17d877024389bfec362b266005076e`. APK v2 imzası, içerik özeti, dokuz JNI işlevi, 16 KiB kitaplık hizalaması ve beş özgün yazı tipi doğrulandı.
+- 0.4.0-dev ile imza uyumsuz. Uygulamayı kaldırmak içindeki verileri siler. Yeni seri aynı paket adıyla hazırlanıyor. GitHub Actions yalnızca imzasız paket üretir. Anahtar ve parola proje sahibinin özel alanında kalır.
+
 ## 1 Ocak 2027 • 0.4.0-dev, geçici sohbet ve performans
 
 [d315dac](https://github.com/alideniztartma/kivrim/commit/d315dacda1d2a046d757341310c69fae98d7d45e) için [Android derlemesi](https://github.com/alideniztartma/kivrim/actions/runs/53134674462) tamamlandı. [APK arşivi](https://github.com/alideniztartma/kivrim/actions/runs/53134674462/artifacts/18400150822) ve [iki boş Android test ekranı](https://github.com/alideniztartma/kivrim/actions/runs/53134674462/artifacts/18399209014) geçicidir.

@@ -18,13 +18,20 @@
 - [ ] PocketPal karşılaştırması yap. Özellikle uzun kod, ikinci soru, pil ve bellek kullanımına bak.
 - [ ] Türkçe metin ve kod için model uyumluluk tablosunu gerçek sonuçlarla doldur. Uzun konuşmada arayüzü profille.
 
+## 0.4.1 ve 0.5
+
+- [x] Aynı test sertifikasıyla yerel imza akışı, sohbet dışa aktarma ve içe aktarma.
+- [x] Her model için düzenlenebilir sistem talimatı, beş düşünme ayarı ve etiketli çıktı için bütçe.
+- [x] Düzenlenebilir görevler, izinle boşluk arama, çakışma kontrolü ve takvime aktarım.
+- [x] Kullanıcı onayıyla alarm, sayaç ve iptal edilebilir yerel bildirim.
+- [ ] Telefon üzerinde güncelleme, izinler, üretim hızı, pil kısıtları ve TR-30 kabul denemeleri.
+
 ## Sonraki aşamalar
 
-1. 0.4 için aynı telefon ve GGUF üzerinde ilk token, uzun yanıt, bellek ve pil ölçümleri. CPU ayarlarını karşılaştır, GPU desteğini ölçümle değerlendir. Deneme paketlerinde veri kaybını önlemek için proje sahibinin yönettiği kalıcı imzayı planla.
-2. Görev aracı olarak ilk takvim önerisi. Model konuyu ve süreyi çıkarsın. Kotlin gerçek meşgul aralıklarından boşluk hesaplasın. İzin yoksa boşluk uydurma. Düzenlenebilir kartı göster. Kullanıcı eklemeye dokunursa son kontrolü yapıp Android Takvim ekranına aktar. Kayıt doğrulanmadan “eklendi” deme.
-3. Onaylı rutinler. Sabah özeti, çalışma saati önerisi ve erteleme. Kesin saat gerekmeyen işleri WorkManager ile planla. Zamanı geçmiş önerileri yeniden hesapla.
-4. Görülebilen ve silinebilen tercihler, seçili PDF’lerden kaynaklı cevaplar, çevrimdışı ses. Her yetenek ayrı kapatılabilsin.
-5. LiteRT-LM ve Gemma karşılaştırması. Bilge ailesi dahil uyumlu yerel modeller için sohbet, kod ve araç doğruluğunu ayrı değerlendir. Android entegrasyonlarını kullanıcı izinlerine göre genişlet.
+1. Fiziksel telefonda aynı GGUF ile ölçüm yap. CPU ve OpenCL sonuçlarını karşılaştır. 0.4.1 → 0.5 güncellemesini örnek kayıtlarla sına.
+2. 0.6 için açıkça seçilen PDF kaynaklarını, görülebilen ve silinebilen kullanıcı tercihlerini değerlendir.
+3. 0.7 için kod çalışma alanını, dosya bazlı düzenleme ve değişiklik önizlemesini planla.
+4. Tekrarlanan rutinler, erteleme, çevrimdışı ses ve alternatif yerel motorlar için ayrı izin ve doğrulama tasarla.
 
 ## Takvim kabul testi
 

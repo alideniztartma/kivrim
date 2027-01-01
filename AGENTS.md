@@ -47,3 +47,10 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 - Yazı tipi aileleri `Type.kt` içinde. Yeni başlıkta `KivrimTitle`, kodda `KivrimMono` kullan. tests/test_fonts.py Türkçe harfleri denetler.
 - Geçici sohbetin sağ üstteki düğmesi ChatHeader.kt içinde. Yeni gezinme yollarında Navigation.kt içindeki çıkış onayını ve taslağın normal sohbete taşınmaması kuralını koru. Karşılama ölçülerini animasyonun her karesinde değiştirme.
 - Performance.kt içindeki bağlam değerlerini değiştirirsen JNI giriş doğrulamasını, kalan token hesabını ve testleri birlikte güncelle. Android OpenCL sürücüsü isteğe bağlı kalmalı. GPU’yu varsayılan açma ve fiziksel cihazda ölçmeden hız artışı bildirme.
+
+## 0.4.1 ve 0.5 ile değişenler
+
+- Otomatik derleme imzasız release üretir. Yerel debug anahtarı ile dağıtım yapma. Test anahtarının kendisi, parola, sohbet yedeği ve imzalı dosyalar hiçbir zaman Git veya CI'a girmez. İmza adımları docs/KURULUM.md içinde.
+- Sistem talimatı ve düşünme düzeyi etkin model kopyasına aittir. Geçmişteki ON değerini Orta olarak oku. Sistem talimatını sohbet kaydına yazma. Giriş kısalırken talimatı koru. Motor sınırlarını değiştirirken Kotlin, C++, JNI ve HubTest çağrılarını birlikte güncelle.
+- TaskPlan yalnızca taslaktır. İzinleri ve kullanıcı onayını TaskSheet içinde doğrula. Takvim veya saat uygulamasına geçişi başarıyla kaydedilmiş bir etkinlik gibi sunma. Takvim başlığı veya açıklamasını modele ve günlüklere taşıma.
+- Gerçek testleri kontrol ederken KIVRIM_TESTS_OK ve istenmişse KIVRIM_HUB_OK, KIVRIM_RESUME_OK, KIVRIM_JNI_OK, KIVRIM_GEMMA_OK, KIVRIM_PROFILE_OK kayıtlarını denetle. Modelin dosyasının indirilmesi tek başına üretim başarısı sayılmaz.

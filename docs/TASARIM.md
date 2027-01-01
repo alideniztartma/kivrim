@@ -16,7 +16,10 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Soru ve yanıt | Balonun altında Düzenle, cevabın altında Yeniden oluştur |
 | Şablon | Model açıkken sol menüde Otomatik ve elle seçim |
 | Model adı | Cihazım ve Hugging Face sekmeleri |
-| Yanıt modu | Otomatik, Düşün ve Hızlı |
+| Yanıt modu | Otomatik, Hızlı, Düşük, Orta ve Yüksek |
+| Model ayarları | Model adı, sistem talimatı ve varsayılan düzey |
+| Görevler | Model taslağı, düzenlenebilir alanlar ve seçili işleme özgü onay düğmesi |
+| Sohbet yedeği | Sol menüde şifresiz dışa aktarma uyarısı ve içe aktarma |
 
 ## Yazı tipi
 
@@ -37,4 +40,4 @@ Dosyalar Google Fonts deposundan alındı, değişken olanlar fontTools ile sabi
 - Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme. Uzaklaşınca son mesaja döndüren ok gösterilir. Akışta her güncelleme için yeniden kaydırma çağrısı yapma.
 - Fiziksel cihazda Android animasyon ölçeği 0 ve 1, büyük yazı, ekran döndürme, TalkBack, uzun kod satırları ve açık klavye test edilecek.
 
-İlk tasarımdaki kişisel selamlama yerine genel metin kullanılır. Takvim kartı yalnızca doğrulanmış veri geldiğinde eklenecek. Mikrofon ve ses dalgası işlevleri hazır olduğunda görünür olacak.
+İlk tasarımdaki kişisel selamlama yerine genel metin kullanılır. Görev paneli, takvim izni verilmediyse uygunluğun kontrol edilmediğini belirtir. Uygulama dışına aktarım, tamamlanmış bir işlem gibi gösterilmez. Mikrofon ve ses dalgası işlevleri hazır olduğunda görünür olacak.
