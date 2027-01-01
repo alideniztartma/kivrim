@@ -1,5 +1,11 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.9.0 denemesi
+
+- Kullanıcı modelin girişte hızlı hazırlanmasını ve telefonu yormadan kendi kendine çalışmasını istiyor. Akıllı Uyku: son seçili model görünür girişte otomatik, gereksiz model indeks taraması yok; hızlı dönüş için 2 dk sıcak, pil/bellek baskısında erken kapatma. Bir süreçte UI/rutin motorlarına tek sahiplik kilidi. Fiziksel hızlı yükleme ve enerji kazanımı henüz ölçülmedi.
+- İsteğe bağlı günlük yerel metin rutini: yalnız şarjda/boşta/düşük olmayan pil, küçük GGUF, 2 CPU thread, 2048 bağlam, 128 token ve 90 saniye üretim sınırı. Kullanıcı açıkça planlar; iptal ve bildirim sonucu lokal. Native yükleme anlık garanti değildir, model dış işlem yürütmez.
+- Yerel Python 4, TR30 ve 8192 C++ kontrolleri geçti. ModelGate, cihaz koşulu, boyut ve rutin UI testleri eklendi; Android CI/gerçek telefon bekleniyor. versionCode 11, aynı özel test imzası.
+
 ## 1 Ocak 2027 • 0.8.0 denemesi
 
 - Kullanıcının ikinci isteğiyle sohbet kutusuna isteğe bağlı Ajan modu eklendi. Dört telefon aracı için yerel modelden doğrulanabilir ve düzenlenebilir taslak alır; normal sohbeti ayırır, desteklenmeyen ve hatalı çıktı hiçbir işlem başlatmaz. Birden fazla eylem veya modelin kendiliğinden yürütmesi kapsam dışı. 0.7 doğrudan saat komutları korunur.

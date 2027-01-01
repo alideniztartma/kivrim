@@ -56,14 +56,27 @@ private val scheme = darkColorScheme(primary=Mint,onPrimary=Base,background=Base
 
 class MainActivity : ComponentActivity() {
     private val chat by viewModels<ChatModel>()
+    private var routineRequested by mutableStateOf(false)
+    override fun onNewIntent(intent:android.content.Intent) {
+        super.onNewIntent(intent)
+        if(intent.getBooleanExtra("open_routine",false)) routineRequested=true
+    }
     override fun onStart() { super.onStart(); chat.foreground(true) }
     override fun onStop() { chat.foreground(false); super.onStop() }
+    override fun onTrimMemory(level:Int) {
+        super.onTrimMemory(level)
+        if(level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+            level>=android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) chat.memoryPressure()
+    }
+    override fun onLowMemory() { super.onLowMemory(); chat.memoryPressure() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        routineRequested=intent.getBooleanExtra("open_routine",false)
         setContent {
             MaterialTheme(colorScheme=scheme,typography=KivrimType) {
-                Surface(Modifier.fillMaxSize()) { Conversation(chat) }
+                Surface(Modifier.fillMaxSize()) { Conversation(chat,routineRequested) { routineRequested=false } }
             }
         }
     }
@@ -71,7 +84,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Conversation(vm: ChatModel) {
+private fun Conversation(vm: ChatModel,openRoutine:Boolean=false,routineOpened:()->Unit={}) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val chats by vm.chats.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Int?>(null) }
@@ -100,6 +113,10 @@ private fun Conversation(vm: ChatModel) {
     }
     fun choose() = picker.launch(arrayOf("*/*"))
     var tasks by remember { mutableStateOf(false) }
+    var smartSleep by remember { mutableStateOf(false) }
+    LaunchedEffect(openRoutine) {
+        if(openRoutine) {smartSleep=true;routineOpened()}
+    }
     var performance by remember { mutableStateOf(false) }
     var comparing by remember { mutableStateOf(false) }
     LaunchedEffect(ui.stage,ui.speedReport) {
@@ -152,7 +169,7 @@ private fun Conversation(vm: ChatModel) {
         if(confirmLeaving(ui.temporary,ui.turns.isNotEmpty(),draft)) pending=to else go(to)
     }
     fun toggleTemporary() = navigate(Destination(temporary=!ui.temporary))
-    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && agentReview==null && clockRequest==null && pending==null) {
+    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !smartSleep && !settings && agentReview==null && clockRequest==null && pending==null) {
         navigate(Destination())
     }
     BackHandler(drawer.isOpen) { closeDrawer() }
@@ -174,6 +191,9 @@ private fun Conversation(vm: ChatModel) {
                 }
                 if(!waiting && !writing) NavigationDrawerItem(label={Text("Görevler")},selected=false,onClick={
                     closeDrawer(); tasks=true
+                })
+                if(!waiting && !writing) NavigationDrawerItem(label={Text("Akıllı Uyku")},selected=false,onClick={
+                    closeDrawer();smartSleep=true
                 })
                 NavigationDrawerItem(label={Text("Modeller")},selected=false,onClick={
                     closeDrawer()
@@ -385,6 +405,7 @@ private fun Conversation(vm: ChatModel) {
     }
     }
     if(tasks) TaskSheet(draft,ui.active!=null,vm::propose) { tasks=false }
+    if(smartSleep) SmartSleepSheet(installed) {smartSleep=false}
     agentReview?.let { plan ->
         TaskSheet(draft,false,vm::propose,initialPlan=plan,completed={ tool ->
             draft=""

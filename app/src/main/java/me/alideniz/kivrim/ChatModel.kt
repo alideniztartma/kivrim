@@ -12,6 +12,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -46,6 +48,10 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
     private var job: Job? = null
     private var visible=false
     private var initialized=false
+    private val lease=Any()
+    private var resumeModel:String?=null
+    private var sleepTimer:Job?=null
+    private var urgentSleep=false
 
     init {
         viewModelScope.launch {
@@ -55,9 +61,8 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 index.value=archive.list()
             }
             initialized=true
-            val initial=store.selected()
-            if(initial!=null && installed.value.any { it.id==initial }) activate(initial)
-            else autoOpen()
+            resumeModel=store.selected()
+            autoOpen()
             wm.getWorkInfosByTagFlow(DOWNLOADS).collect { jobs ->
                 val updates=jobs.filter { !it.state.isFinished || it.state==WorkInfo.State.FAILED }
                     .filterNot { prefs.getBoolean("dismissed-"+it.id,false) }
@@ -72,15 +77,56 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 autoOpen()
             }
         }
+        viewModelScope.launch {
+            data.map { it.stage }.distinctUntilChanged().collect { stage ->
+                if(stage==Stage.READY && !visible) planSleep()
+            }
+        }
     }
     fun foreground(value:Boolean) {
         visible=value
-        if(value) autoOpen()
+        modelGate.visible(lease,value)
+        if(value) {
+            sleepTimer?.cancel(); sleepTimer=null
+            urgentSleep=false
+            autoOpen()
+        } else planSleep()
+    }
+    fun memoryPressure() {
+        if(!visible) { urgentSleep=true; planSleep() }
+    }
+    private fun planSleep() {
+        sleepTimer?.cancel()
+        if(visible || data.value.stage!=Stage.READY || data.value.active==null) return
+        val conditions=app.deviceRest()
+        val delayMs=sleepDelay(urgentSleep,conditions.powerSaving,conditions.lowBattery,conditions.lowMemory)
+        sleepTimer=viewModelScope.launch {
+            delay(delayMs)
+            if(!visible && data.value.stage==Stage.READY) hibernate()
+        }
+    }
+    private fun hibernate() {
+        val before=data.value
+        val id=before.active ?: return
+        if(visible || before.stage!=Stage.READY) return
+        data.value=before.copy(stage=Stage.LOADING,name="Model dinleniyor",error=null)
+        viewModelScope.launch {
+            val closed=withContext(worker) {
+                try { engine.close();true } catch(_:Exception) {false} finally { modelGate.release(lease) }
+            }
+            resumeModel=id
+            data.value=before.withoutModel().copy(error=if(closed) null else "Model kapatılırken hata oluştu.")
+            urgentSleep=false
+            autoOpen()
+        }
     }
     private fun autoOpen() {
         if (!visible || !initialized || data.value.stage!=Stage.EMPTY) return
-        val pending=prefs.getString("first",null) ?: return
-        if(installed.value.any { it.id==pending }) activate(pending)
+        val pending=resumeModel ?: prefs.getString("first",null) ?: return
+        if(installed.value.any { it.id==pending }) {
+            resumeModel=null
+            activate(pending)
+        }
     }
 
     fun download(file:Weights) {
@@ -133,7 +179,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
 
     fun activate(id:String) {
         val model=installed.value.firstOrNull {it.id==id} ?: return
-        if(id!=data.value.active) open(model,null)
+        if(id!=data.value.active) { resumeModel=null; open(model,null) }
     }
     fun load(uri:Uri) = open(null,uri)
 
@@ -162,13 +208,19 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 val name=if(uri!=null) importModel(uri,tmp) else requireNotNull(model).name
                 data.update { it.copy(progress=null,transfer=null,name="Model açılıyor") }
                 ensureActive()
+                modelGate.claimUi(lease)
+                ensureActive()
                 switched=true
                 val then=SystemClock.elapsedRealtime()
                 val actual=engine.load(if(uri!=null) tmp else store.weights(id),config)
                 ensureActive()
-                if(uri!=null) store.install(tmp,id,name,"Cihaz")
-                store.select(id)
-                installed.value=store.list()
+                if(uri!=null) {
+                    store.install(tmp,id,name,"Cihaz")
+                    installed.value=store.list()
+                }
+                // The selected local model is already indexed. Avoid rewriting its
+                // selection record and rescanning the whole library on warm reopen.
+                if(store.selected()!=id) store.select(id)
                 val key=prefs.getString("template-$id","")
                 val format=Template.entries.firstOrNull { it.key==key } ?: Template.AUTO
                 if(tuning!=null) prefs.edit().putString("speed-$id",actual.stored()).apply()
@@ -185,10 +237,10 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                     else -> "Model açılamadı. GGUF dosyasını, model mimarisini ve boş belleği kontrol et."
                 }
                 val old=before.active
-                val restored=if(!switched) before.performance else old?.let {
+                val restored=if(!switched && old!=null) before.performance else old?.let {
                     runCatching {engine.load(store.weights(it),before.performance)}.getOrNull()
                 }
-                if(restored==null) engine.close()
+                if(restored==null) { try {engine.close()} finally {modelGate.release(lease)} }
                 data.value=if(restored!=null) before.copy(error=message,performance=restored)
                     else before.withoutModel().copy(error=message)
                 if(e is CancellationException) throw e
@@ -231,7 +283,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 val restored=runCatching { engine.load(file,selected) }.getOrNull()
                     ?: runCatching { engine.load(file,before.performance.copy(gpu=false,npu=false)) }.getOrNull()
                 if(restored==null) {
-                    engine.close()
+                    try {engine.close()} finally {modelGate.release(lease)}
                     data.value=before.withoutModel().copy(error="Model yeniden açılamadı.")
                 } else {
                     prefs.edit().putString("speed-"+id,restored.stored()).apply()
@@ -248,7 +300,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
         val active=before.active==id
         data.value=before.copy(stage=Stage.LOADING,name="Kopya siliniyor")
         viewModelScope.launch(worker) {
-            if(active) engine.close()
+            if(active) {try {engine.close()} finally {modelGate.release(lease)}}
             val failed=runCatching { store.remove(id) }.isFailure
             installed.value=store.list()
             if(!failed) prefs.edit().remove("template-$id").remove("speed-$id").remove("system-$id").remove("mode-$id").apply()
@@ -449,7 +501,9 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         job?.cancel()
-        worker.executor.execute { engine.close() }
+        sleepTimer?.cancel()
+        modelGate.visible(lease,false)
+        worker.executor.execute { try { engine.close() } finally { modelGate.release(lease) } }
         worker.close()
         super.onCleared()
     }

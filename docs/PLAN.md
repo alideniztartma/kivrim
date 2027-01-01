@@ -1,5 +1,12 @@
 # Yol haritası
 
+## 0.9 · Akıllı Uyku
+
+- [x] Son modeli görünür açılışta otomatik başlat, gereksiz model listeleme ve seçili dosya yazımını kaldır.
+- [x] İki dakikalık sıcak tutma, bellek/pil baskısında kapatma, tek motor erişim kilidi.
+- [x] Kullanıcının açıkça planladığı sınırlı günlük yerel metin rutini (şarj/boşta/pil koşulları, bildirim ve iptal).
+- [ ] Fiziksel S25 Ultra'da sıcak/soğuk süre, RAM ve enerji ölçümü; gerçek WorkManager idle/şarj çalışması.
+
 ## 0.8 · Ajan modu
 
 - [x] Sohbet kutusunda isteğe bağlı Ajan modu, özel yerel model planı ve normal sohbet ayrımı.

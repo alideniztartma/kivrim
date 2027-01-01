@@ -68,3 +68,8 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 
 - Ajan modu kullanıcı tarafından seçilir; AgentPlan yalnız CHAT, UNSUPPORTED veya dört izinli araçtan birinin TASK taslağını kabul eder. ChatModel.proposeAgent yerel tek motor kuyruğunda çalışır, kullanıcı profili ve geçmişini araç seçiciye taşımaz. Model çıktısının kendisi hiçbir izin veya eylem yetkisi vermez. TaskSheet başlık, zaman, süre ve kullanıcının açık onayı üzerinden işlem yapar. Asla modelin bir dış işlemi tamamladığını söyleme.
 - İsteğe bağlı gerçek Qwen ajan testi dört kurgu istekte araç ve zaman alanını ölçer; sonuç yoksa başarılı diye kaydetme.
+
+## 0.9 ile değişenler
+
+- ModelGate ön plan ve rutin motorlarını aynı süreçte seri tutar. Her native motor kapandığında sahibinin kilidini bırak; UI geri geldiğinde seçili model yeniden açılır. Akıllı Uyku arka planda yeni üretim başlatmaz; açık yanıt bitince en çok iki dakika hazır bekler, düşük pil/güç tasarrufu veya bellek baskısında daha erken kapanır.
+- Yerel rutin yalnız kullanıcının açıkça aldığı tek günlük metin görevidir. WorkManager şarj/boşta/pil koşulları, en çok 1,5 GB GGUF, CPU 2 thread, 2.048 bağlam ve 128 token / 90 saniye üretim sınırı korunur. Native model açılışı bloklayabilir; telefon ölçümü olmadan süre veya hız garanti etme. Model çıktısından eylem çıkarma, özel bildirim ve yerel sonuç; dış hizmete veri gönderme.

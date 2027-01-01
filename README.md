@@ -62,6 +62,12 @@ Mesaj kutusunun üstünden düzeyi değiştirebilirsin. **Otomatik** model şabl
 
 Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thought…<channel|>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
 
+## Akıllı Uyku ve yerel rutin (0.9)
+
+Son seçilen GGUF uygulama görünür olur olmaz açılır. Başka uygulamaya geçtiğinde modeli iki dakika boyunca hazır tutar; yeni token üretmez. Düşük pil, güç tasarrufu veya bellek baskısı durumunda daha erken bırakır. Açık kullanıcının yanıtı tamamlanırken motoru zorla kapatmaz. Yeniden açarken seçili modeli otomatik yükler ve sohbeti korur. Büyük bir modelin soğuk yüklemesi cihaz ve dosya boyutuna bağlıdır; anlık olduğu garanti edilmez.
+
+Sol menüde **Akıllı Uyku → Günlük yerel rutin** bölümünde en fazla 1,5 GB'lık GGUF, kendi kısa istemini ve planlama düğmesini seç. İlk çalışma en erken 24 saat sonra, yalnız şarjda/boşta/yeterli pilde gerçekleşir; Android çalışma saatini kaydırabilir. Rutin CPU'da iki iş parçacığı, 2.048 token bağlam ve en fazla 128 çıkış tokenı kullanır; üretim en fazla 90 saniye sürer. Model açma süresinin native kısmı bu süreye dahil değildir. Ön planda açık modelle eşzamanlı ikinci motor çalıştırılmaz, cihazı kullanmaya başladığında rutin uygun sonraki çalışmaya bırakılır. Sonuç cihazda saklanır, bildirim açıldığında rutin paneli gösterilir. Rutin metin üretir; alarm oluşturmaz, mesaj göndermez veya genel telefon kontrolü yapmaz. **Rutini durdur** geçmiş sonucu saklayarak sonraki çalışmaları iptal eder.
+
 ## Ajan modu (0.8)
 
 Bir GGUF modelini aç, mesaj kutusunun üstünde **Ajan** seçeneğini etkinleştir. Örneğin “Yarın 16.00’da 45 dakika fizik çalışmam için takvime bir etkinlik ekle” yaz. Yerel model dört izinli araçtan birini seçip düzenlenebilir bir görev taslağı hazırlar. Doğru başlık, gün, saat ve süreyi kontrol edip onayla. İptal etmek hiçbir işlem yapmaz. Sıradan bir soru seçilirse sohbet yanıtı üretilir; desteklenmeyen istek veya hatalı model çıktısı işlem başlatmaz. Basit alarm ve sayaçlar Ajan kapalıyken de çalışır; model kapalıysa doğrudan komut yolunu kullan.

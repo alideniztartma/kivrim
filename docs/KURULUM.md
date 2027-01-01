@@ -60,6 +60,9 @@ Android paket adını, aynı imza sertifikasını ve artan versionCode değerini
 
 - [ ] 0.8'de Ajan modunu bir gerçek yerel modelle aç. Alarm, sayaç, takvim ve hatırlatma için sırayla birer istek ver; her taslağı kontrol et. Bir sohbet sorusu, desteklenmeyen mesaj gönderme isteği ve iptali dene. Model çıktısı hatalıysa hiçbir araç çalışmamalı. Telefonun Saat/Takvim uygulamasında gerçek sonucu ayrıca kontrol et.
 
+- [ ] 0.9'da bir modelle uygulamayı kapatmadan arka plana al ve 30 saniye sonra aç: yeniden yükleme olmadan sohbet sürmeli. 2 dakikayı aşınca önceki model otomatik yüklenmeli, sohbet korunmalı. Güç tasarrufu, düşük pil ve bellek baskısında erken kapatma; model üretirken arka plana geçiş ve döndürme ayrı denenmeli.
+- [ ] Akıllı Uyku'da küçük GGUF ile bir günlük rutin seç; planlama, izin reddi, iptal, şarjdan çıkarma, ekranı açıp ön plana dönme ve bildirime dokunarak sonuç panelini açma akışını fiziksel telefonda doğrula. Rutin asla ikinci bir motoru eşzamanlı çalıştırmamalı.
+
 ## Arayüz kontrolü
 
 TemporaryTest, Robolectric ile Android 14 üzerinde uygulamayı açar. Geçici sohbet düğmesinin sağ üstte olmasını ve taslak davranışını denetler. Görev formu ve Android aktarım istekleri de test edilir. ProfileSheetTest sistem talimatını ve düzeyi değiştirip kaydeder. Yalnızca boş test ekranlarının çıktıları app/build/ui-checks içinde tutulur. İlk çalışmada Android test ortamının bağımlılıkları indirilir.
