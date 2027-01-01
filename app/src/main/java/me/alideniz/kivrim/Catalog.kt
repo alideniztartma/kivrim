@@ -33,7 +33,7 @@ fun Catalog(ui:Screen,vm:ChatModel,models:List<LocalModel>,tasks:List<Transfer>,
         containerColor=Base) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).imePadding().padding(horizontal=20.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("Modeller",Modifier.weight(1f),fontSize=24.sp,fontWeight=FontWeight.SemiBold)
+                Text("Modeller",Modifier.weight(1f),fontSize=24.sp,fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
                 TextButton(onClick=dismiss) { Text("Kapat") }
             }
             Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(24.dp)).padding(4.dp)) {

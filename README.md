@@ -44,4 +44,4 @@ Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thoug
 
 [Mimari ve kararlar](docs/MIMARI.md) · [Arayüz ve hareket](docs/TASARIM.md) · [Yol haritası](docs/PLAN.md)
 
-[llama.cpp](https://github.com/ggml-org/llama.cpp) motoru ilk derlemede alınır. [Motorun MIT lisansı](https://github.com/ggml-org/llama.cpp/blob/7d9b57b782f3a37bbbae382aa725c459ff0b5705/LICENSE) geçerlidir. Her modelin kullanım koşullarını kendi sayfasında kontrol et.
+[llama.cpp](https://github.com/ggml-org/llama.cpp) motoru ilk derlemede alınır. [Motorun MIT lisansı](https://github.com/ggml-org/llama.cpp/blob/7d9b57b782f3a37bbbae382aa725c459ff0b5705/LICENSE) geçerlidir. Her modelin kullanım koşullarını kendi sayfasında kontrol et. Arayüzün yazı tipi [Recursive](https://github.com/arrowtype/recursive), [SIL OFL 1.1](app/src/main/assets/licenses/Recursive-OFL.txt) ile dağıtılır.

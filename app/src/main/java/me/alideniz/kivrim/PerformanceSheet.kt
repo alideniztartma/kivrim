@@ -26,7 +26,7 @@ internal fun PerformanceSheet(ui:Screen,close:()->Unit,apply:(Performance)->Unit
     ModalBottomSheet(onDismissRequest=close,containerColor=Base,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start=22.dp,end=22.dp,bottom=20.dp)) {
-            Text("Performans",fontSize=24.sp,fontWeight=FontWeight.SemiBold)
+            Text("Performans",fontSize=24.sp,fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
             Text(ui.name,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis,fontSize=14.sp)
             ui.stats?.let { last ->
                 Spacer(Modifier.height(18.dp))

@@ -17,6 +17,18 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Model adı | Cihazım ve Hugging Face sekmeleri |
 | Yanıt modu | Otomatik, Düşün ve Hızlı |
 
+## Yazı tipi
+
+[Recursive](https://github.com/arrowtype/recursive), SIL OFL 1.1. Lisans metni APK içinde `assets/licenses/Recursive-OFL.txt` olarak taşınır. Başlık, sohbet ve kod aynı aileden gelir. Başlıklarda harflerin uçları kıvrılır, uzun metinde sakinleşir.
+
+| Dosya | Yer | MONO | CASL | wght |
+| --- | --- | --- | --- | --- |
+| kivrim_title | Karşılama, panel ve pencere başlıkları | 0 | 1 | 800 |
+| kivrim_text, _medium, _semibold | Sohbet, menü, düğmeler | 0 | 0.35 | 400, 500, 650 |
+| kivrim_mono | Kod blokları | 1 | 0.35 | 400 |
+
+Dosyalar Google Fonts deposundaki değişken sürüm 1.085'ten fontTools ile sabitlendi (slnt 0, CRSV 0.5). Harf çıkarılmadı. Ailede olmayan işaretleri (＋ ◌ ⌄ ↻ ●) ve diğer alfabeleri Android kendi yazı tipiyle çizer. Yeni bir metin stili eklerken `Type.kt` içindeki aileleri kullan.
+
 ## Hareket
 
 - Karşılama ortada, arka plansız nane yeşili şeritle başlar. İlk mesajda simge ve başlık 380 ms içinde sol üste gider, yeni sohbette merkeze döner. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.

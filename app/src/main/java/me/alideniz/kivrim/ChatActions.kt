@@ -47,7 +47,7 @@ internal fun LazyListScope.chatList(
 ) {
     item {
         HorizontalDivider(Modifier.padding(vertical=12.dp),color=Panel)
-        Text("Sohbetler",Modifier.padding(horizontal=16.dp,vertical=6.dp),fontWeight=FontWeight.SemiBold)
+        Text("Sohbetler",Modifier.padding(horizontal=16.dp,vertical=6.dp),fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
         if(chats.isEmpty()) Text("Kaydedilen sohbetler burada görünür.",
             Modifier.padding(horizontal=16.dp,vertical=8.dp),fontSize=13.sp,color=Muted)
     }

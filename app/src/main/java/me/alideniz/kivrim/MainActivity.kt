@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme=scheme) {
+            MaterialTheme(colorScheme=scheme,typography=KivrimType) {
                 Surface(Modifier.fillMaxSize()) { Conversation(chat) }
             }
         }
@@ -115,7 +115,7 @@ private fun Conversation(vm: ChatModel) {
                 item {
                 Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(vertical=22.dp,horizontal=10.dp)) {
                     Logo(44.dp)
-                    Text("Kıvrım",Modifier.weight(1f).padding(start=12.dp),fontWeight=FontWeight.Bold,fontSize=23.sp)
+                    Text("Kıvrım",Modifier.weight(1f).padding(start=12.dp),fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,fontSize=23.sp)
                     IconButton(onClick={closeDrawer()},modifier=Modifier.semantics {contentDescription="Menüyü kapat"}) { Text("×",fontSize=24.sp) }
                 }
                 if(!waiting && !writing) NavigationDrawerItem(label={Text("Yeni sohbet")},selected=false,onClick={
@@ -253,7 +253,7 @@ private fun Conversation(vm: ChatModel) {
             .animateContentSize(tween(160)).padding(5.dp),verticalAlignment=Alignment.CenterVertically) {
             val tint by animateColorAsState(if(code) Mint else Muted,tween(140),label="Kod rengi")
             IconToggleButton(checked=code,onCheckedChange={code=it},modifier=Modifier.semantics {contentDescription="Kod modu"}) {
-                Text("</>",color=tint,fontWeight=FontWeight.Bold,fontSize=16.sp)
+                Text("</>",color=tint,fontWeight=FontWeight.SemiBold,fontSize=16.sp)
             }
             BasicTextField(value=draft,onValueChange={ if(it.length<=16000) draft=it },
                 textStyle=LocalTextStyle.current.copy(color=Color.White,fontSize=16.sp),maxLines=5,
@@ -304,7 +304,7 @@ private fun ModePicker(mode:Thinking,enabled:Boolean,select:(Thinking)->Unit) {
             AnimatedContent(mode,label="Yanıt modu") { Text(it.title+"  ⌄") }
         }
         DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
-            Text("Yanıt modu",Modifier.padding(horizontal=16.dp,vertical=8.dp),fontWeight=FontWeight.Bold)
+            Text("Yanıt modu",Modifier.padding(horizontal=16.dp,vertical=8.dp),fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
             Thinking.entries.forEach { value ->
                 DropdownMenuItem(text={Text(value.title,color=if(value==mode) Mint else Muted)},
                     onClick={select(value);expanded=false})
@@ -353,7 +353,7 @@ private fun Welcome(ui:Screen,code:Boolean,phase:Float,models:()->Unit,local:()-
         Box(Modifier.graphicsLayer { scaleX=intro.value;scaleY=intro.value; rotationZ=(intro.value-1f)*32 }) {
             Logo((88-52*phase).dp)
         }
-        Text("Merhaba, ben Kıvrım",fontWeight=FontWeight.SemiBold,
+        Text("Merhaba, ben Kıvrım",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,
             fontSize=(28-11*phase).sp,lineHeight=(34-12*phase).sp,
             letterSpacing=(-0.55f+0.35f*phase).sp,textAlign=TextAlign.Center,maxLines=2,overflow=TextOverflow.Ellipsis)
         Column(Modifier.graphicsLayer {alpha=(1-3*phase).coerceIn(0f,1f)}
@@ -414,7 +414,7 @@ private fun CodeBlock(block: Block) {
             }
         }
         SelectionContainer {
-            Text(block.text,Modifier.horizontalScroll(rememberScrollState()),fontFamily=FontFamily.Monospace,
+            Text(block.text,Modifier.horizontalScroll(rememberScrollState()),fontFamily=KivrimMono,
                 fontSize=14.sp,lineHeight=21.sp,softWrap=false)
         }
     }
