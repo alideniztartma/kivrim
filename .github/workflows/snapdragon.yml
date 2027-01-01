@@ -3,13 +3,16 @@ on:
   push:
     branches: ['kivrim/0.6-hiz-ve-arayuz']
     paths:
-      - 'app/src/main/cpp/**'
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
       - '.github/workflows/snapdragon.yml'
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
+    if: ${{ !contains(github.event.head_commit.message, '[reuse-v79]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -40,4 +43,56 @@ jobs:
         with:
           name: snapdragon-v79
           path: native/
+          if-no-files-found: error
+  apk:
+    needs: native
+    if: ${{ always() && (needs.native.result == 'success' || needs.native.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Use this build
+        if: needs.native.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: snapdragon-v79
+          path: app/native
+      - name: Reuse the verified engine only when the native tree matches
+        if: needs.native.result == 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD:app/src/main/cpp)" = 0e52e5bd3894fb4189766c40197bb04c5b9b29e5
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18400692835/zip" > "$RUNNER_TEMP/v79.zip"
+          echo "7779a2f04c0468f30fdaf7028cfee9ddc6b14b8fbf5a806b9e763e72528cbc1d  $RUNNER_TEMP/v79.zip" | sha256sum -c
+          unzip "$RUNNER_TEMP/v79.zip" -d app/native
+      - name: Test and package
+        run: |
+          set -eu
+          test -s app/native/arm64-v8a/libggml-htp-v79.so
+          ANDROID_TEST_REPO=https://maven-central.storage-download.googleapis.com/maven2 gradle -PkivrimHtp=true --no-daemon testDebugUnitTest assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          unzip -p "$apk" lib/arm64-v8a/libggml-htp-v79.so | cmp - app/native/arm64-v8a/libggml-htp-v79.so
+          unzip -p "$apk" lib/arm64-v8a/libkivrim.so > "$RUNNER_TEMP/engine.so"
+          readelf -Ws "$RUNNER_TEMP/engine.so" | grep Java_me_alideniz_kivrim_Native_npuActive
+          grep '<testsuite ' app/build/test-results/testDebugUnitTest/TEST-*.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kivrim-s25-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kivrim-s25-ui
+          path: app/build/ui-checks/*.png
           if-no-files-found: error

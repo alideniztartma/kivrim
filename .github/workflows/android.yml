@@ -2,7 +2,7 @@ name: Kivrim Android
 on:
   push:
     branches: [main, 'kivrim/0.6-hiz-ve-arayuz']
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', '.github/workflows/snapdragon.yml', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
   contents: read
