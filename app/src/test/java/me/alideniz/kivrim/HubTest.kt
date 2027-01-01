@@ -66,8 +66,9 @@ class HubTest {
                     assertEquals(test.size,tmp.length())
                     println("KIVRIM_RESUME_OK ${test.name} offset=$from bytes=${test.size}")
                     if(System.getenv("KIVRIM_JNI_CHECK")=="1") {
-                        val h=Native.open(tmp.absolutePath.encodeToByteArray(),2)
+                        val h=Native.open(tmp.absolutePath.encodeToByteArray(),2,2048,true)
                         try {
+                            assertFalse(Native.gpuActive(h))
                             val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()),0,byteArrayOf(),false)
                             assertTrue(n>0)
                             Native.thinkingPrefix(h)
@@ -86,7 +87,7 @@ class HubTest {
                             while(Native.prefill(h)) { }
                             Native.next(h)
                             Native.reset(h)
-                            println("KIVRIM_JNI_OK format=$format promptTokens=$n outputBytes=${answer.size()}")
+                            println("KIVRIM_JNI_OK ctx=2048 fallback=cpu format=$format promptTokens=$n outputBytes=${answer.size()}")
                         } finally { Native.close(h) }
                     }
                 } finally { tmp.delete() }
@@ -105,7 +106,7 @@ class HubTest {
             try {
                 Hub.download(file,tmp) { _,_ -> }
                 println("KIVRIM_GEMMA_FILE revision=${file.revision} bytes=${tmp.length()}")
-                val h=Native.open(tmp.absolutePath.encodeToByteArray(),2)
+                val h=Native.open(tmp.absolutePath.encodeToByteArray(),4,4096,false)
                 try {
                     val first="Türkçe bir cümle ile selam ver."
                     val input=arrayOf(first.encodeToByteArray())

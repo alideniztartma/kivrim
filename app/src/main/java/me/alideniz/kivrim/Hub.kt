@@ -53,7 +53,7 @@ object Hub {
     // Blocking I/O is isolated from Compose. Cancel the socket even during a stalled read.
     private suspend fun <T> read(url: HttpUrl, range: String?=null, use: (Response)->T): T =
         withContext(Dispatchers.IO) {
-            val request=Request.Builder().url(url).header("User-Agent","Kivrim-Android/0.3.0")
+            val request=Request.Builder().url(url).header("User-Agent","Kivrim-Android/0.4.0")
                 .apply { if(range!=null) header("Range",range) }.build()
             val call=client.newCall(request)
             val guard=launch(start=CoroutineStart.UNDISPATCHED) {

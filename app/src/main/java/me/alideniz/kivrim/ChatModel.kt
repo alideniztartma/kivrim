@@ -24,7 +24,7 @@ data class Screen(
     val stats: Stats? = null, val loadMs: Long? = null, val progress: Float? = null,
     val transfer: String? = null, val active:String?=null,
     val chatId:String?=null, val title:String="", val template:Template=Template.AUTO,
-    val temporary:Boolean=false
+    val temporary:Boolean=false, val performance:Performance=Performance()
 )
 
 class ChatModel(private val app: Application) : AndroidViewModel(app) {
@@ -136,13 +136,22 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
     }
     fun load(uri:Uri) = open(null,uri)
 
+    fun tune(value:Performance) {
+        val before=data.value
+        if(before.stage!=Stage.READY || before.performance==value) return
+        val model=installed.value.firstOrNull { it.id==before.active } ?: return
+        open(model,null,value)
+    }
+
     @OptIn(DelicateCoroutinesApi::class)
-    private fun open(model:LocalModel?,uri:Uri?) {
+    private fun open(model:LocalModel?,uri:Uri?,tuning:Performance?=null) {
         val before=data.value
         if(!initialized || before.stage !in listOf(Stage.READY,Stage.EMPTY)) return
         prefs.edit().remove("first").apply()
         val id=model?.id ?: UUID.randomUUID().toString()
-        data.value=Screen(name=if(uri==null) "Model açılıyor" else "Model kopyalanıyor",
+        val config=tuning ?: Performance.restore(prefs.getString("speed-$id",null))
+        data.value=before.copy(name=if(uri==null) "Model açılıyor" else "Model kopyalanıyor",
+            stats=null,error=null,
             stage=Stage.LOADING,transfer=if(uri!=null) "Hazırlanıyor…" else null)
         job=viewModelScope.launch(worker,start=CoroutineStart.ATOMIC) {
             val tmp=File(app.noBackupFilesDir,"incoming.part")
@@ -154,14 +163,18 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                 ensureActive()
                 switched=true
                 val then=SystemClock.elapsedRealtime()
-                engine.load(if(uri!=null) tmp else store.weights(id))
+                val actual=engine.load(if(uri!=null) tmp else store.weights(id),config)
                 ensureActive()
                 if(uri!=null) store.install(tmp,id,name,"Cihaz")
                 store.select(id)
                 installed.value=store.list()
                 val key=prefs.getString("template-$id","")
                 val format=Template.entries.firstOrNull { it.key==key } ?: Template.AUTO
-                data.value=before.copy(name=name,stage=Stage.READY,stats=null,error=null,template=format,
+                if(tuning!=null) prefs.edit().putString("speed-$id",actual.stored()).apply()
+                val notice=if(config.gpu && !actual.gpu)
+                    "GPU kullanılamadı. Model CPU ile açıldı." else null
+                data.value=before.copy(name=name,stage=Stage.READY,stats=null,error=notice,template=format,
+                    performance=actual,
                     loadMs=SystemClock.elapsedRealtime()-then,active=id)
             } catch(e: Exception) {
                 val message=when {
@@ -171,9 +184,12 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                     else -> "Model açılamadı. GGUF dosyasını, model mimarisini ve boş belleği kontrol et."
                 }
                 val old=before.active
-                val restored=!switched || (old!=null && runCatching {engine.load(store.weights(old))}.isSuccess)
-                if(!restored) engine.close()
-                data.value=if(restored) before.copy(error=message) else before.withoutModel().copy(error=message)
+                val restored=if(!switched) before.performance else old?.let {
+                    runCatching {engine.load(store.weights(it),before.performance)}.getOrNull()
+                }
+                if(restored==null) engine.close()
+                data.value=if(restored!=null) before.copy(error=message,performance=restored)
+                    else before.withoutModel().copy(error=message)
                 if(e is CancellationException) throw e
             } finally { tmp.delete() }
         }
@@ -187,7 +203,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             if(active) engine.close()
             val failed=runCatching { store.remove(id) }.isFailure
             installed.value=store.list()
-            if(!failed) prefs.edit().remove("template-$id").apply()
+            if(!failed) prefs.edit().remove("template-$id").remove("speed-$id").apply()
             data.value=(if(active) before.withoutModel() else before).copy(error=if(failed) "Model silinemedi." else null)
         }
     }

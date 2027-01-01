@@ -88,6 +88,7 @@ private fun Conversation(vm: ChatModel) {
         uri?.let { vm.load(it) }
     }
     fun choose() = picker.launch(arrayOf("*/*"))
+    var performance by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
     var startHub by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf(false) }
@@ -137,7 +138,12 @@ private fun Conversation(vm: ChatModel) {
                     Text("Kod modu",Modifier.weight(1f))
                     Switch(checked=code,onCheckedChange={code=it})
                 }
-                if(ready || writing) FormatPicker(ui,vm::chooseTemplate)
+                if(ready || writing) {
+                    FormatPicker(ui,vm::chooseTemplate)
+                    NavigationDrawerItem(label={Text("Performans")},selected=false,onClick={
+                        closeDrawer(); performance=true
+                    },badge={Text(ui.performance.device,color=Mint,fontSize=13.sp)})
+                }
                 }
                 chatList(chats,ui.chatId,!writing && !waiting,open={ id ->
                     if(id!=ui.chatId) { draft=""; vm.openChat(id) }
@@ -146,7 +152,7 @@ private fun Conversation(vm: ChatModel) {
                 item {
                 HorizontalDivider(Modifier.padding(vertical=15.dp),color=Panel)
                 Text(ui.name,color=Mint)
-                Text("llama.cpp  ·  CPU  ·  4 iş parçacığı\n4.096 token bağlamı",color=Muted,fontSize=13.sp)
+                Text("llama.cpp  ·  ${ui.performance.device}  ·  ${ui.performance.threads} iş parçacığı\n${ui.performance.context} token bağlamı",color=Muted,fontSize=13.sp)
                 ui.loadMs?.let { Text("Yükleme süresi $it ms",color=Muted,fontSize=13.sp) }
                 ui.stats?.let { Text("Kullanılan biçim · "+templateLabel(it.format),color=Muted,fontSize=13.sp) }
                 Text("Sohbetler bu telefonda saklanır. Geçici sohbetler ve düşünme bölümleri kaydedilmez.",
@@ -281,6 +287,10 @@ private fun Conversation(vm: ChatModel) {
                 vm.revise(index,text)
             }
         }
+    }
+    if(performance) PerformanceSheet(ui,close={performance=false}) {
+        performance=false
+        vm.tune(it)
     }
     if(sheet) Catalog(ui,vm,installed,transfers,startHub,dismiss={sheet=false},
         local={sheet=false;choose()},download={startDownload(it)})

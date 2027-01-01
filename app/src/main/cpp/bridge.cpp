@@ -1,5 +1,9 @@
 #include <jni.h>
 #include <llama.h>
+#include <ggml-backend.h>
+#ifdef KIVRIM_OPENCL
+ggml_backend_dev_t kivrim_gpu();
+#endif
 #include <algorithm>
 #include <memory>
 #include <mutex>
@@ -10,9 +14,11 @@
 
 namespace {
 using Tokens = std::vector<llama_token>;
-constexpr int batch = 256, context = 4096;
+
 
 struct Session {
+    ggml_backend_dev_t devices[2]{};
+    int context=4096, batch=256;
     llama_model *model = nullptr;
     llama_context *ctx = nullptr;
     llama_sampler *sampler = nullptr;
@@ -51,31 +57,63 @@ void fail(JNIEnv *env, const char *msg) {
 }
 }
 #define ENTRY(name) Java_me_alideniz_kivrim_Native_##name
-extern "C" JNIEXPORT jlong JNICALL ENTRY(open)(JNIEnv *e, jobject, jbyteArray path, jint threads) {
+static std::unique_ptr<Session> createSession(const std::string &path, int threads, int context,
+                                               ggml_backend_dev_t gpu) {
+    auto s = std::make_unique<Session>();
+    s->devices[0]=gpu;
+    s->context=context;
+    s->batch=context<=2048 ? 128 : 256;
+    auto mp = llama_model_default_params();
+    // Explicit empty list for CPU, even after a driver was probed earlier.
+    mp.devices=s->devices;
+    mp.n_gpu_layers=gpu ? 8 : 0;
+    mp.use_mmap=true;
+    s->model=llama_model_load_from_file(path.c_str(),mp);
+    if (!s->model) throw std::runtime_error("model");
+    s->formatter.init(s->model);
+    auto cp=llama_context_default_params();
+    cp.n_ctx=context;
+    cp.n_batch=cp.n_ubatch=s->batch;
+    cp.n_threads=cp.n_threads_batch=std::clamp(threads,1,8);
+    cp.offload_kqv=cp.op_offload=gpu!=nullptr;
+    s->ctx=llama_init_from_model(s->model,cp);
+    if (!s->ctx || !llama_get_memory(s->ctx) || llama_n_ctx(s->ctx)<uint32_t(context))
+        throw std::runtime_error("memory");
+    s->cache.reserve(context);
+    return s;
+}
+
+extern "C" JNIEXPORT jlong JNICALL ENTRY(open)(JNIEnv *e, jobject, jbyteArray path, jint threads,
+                                                jint context, jboolean tryGpu) {
     try {
         static std::once_flag once;
         std::call_once(once, []{llama_backend_init();});
-        auto s = std::make_unique<Session>();
-        auto mp = llama_model_default_params();
-        mp.n_gpu_layers = 0;
-        s->model = llama_model_load_from_file(bytes(e,path).c_str(),mp);
-        if (!s->model) throw std::runtime_error("model");
-        s->formatter.init(s->model);
-        auto cp = llama_context_default_params();
-        cp.n_ctx = context;
-        cp.n_batch = cp.n_ubatch = batch;
-        cp.n_threads = cp.n_threads_batch = std::clamp<int>(threads,1,8);
-        s->ctx = llama_init_from_model(s->model,cp);
-        if (!s->ctx || !llama_get_memory(s->ctx)) throw std::runtime_error("memory");
-        s->cache.reserve(context);
-        return reinterpret_cast<jlong>(s.release());
+        if (context!=2048 && context!=4096 && context!=8192) throw std::runtime_error("context");
+        auto file=bytes(e,path);
+#ifdef KIVRIM_OPENCL
+        if (tryGpu) {
+            try {
+                if (auto gpu=kivrim_gpu())
+                    return reinterpret_cast<jlong>(createSession(file,threads,context,gpu).release());
+            } catch (const std::exception &) { /* release partial session before CPU retry */ }
+        }
+#else
+        (void)tryGpu;
+#endif
+        return reinterpret_cast<jlong>(createSession(file,threads,context,nullptr).release());
     } catch (...) { fail(e,"load"); return 0; }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL ENTRY(gpuActive)(JNIEnv *e,jobject,jlong h) {
+    try { return get(h).devices[0]!=nullptr; }
+    catch (...) { fail(e,"device"); return false; }
 }
 
 // Input alternates user / assistant and always ends with a user message.
 extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobjectArray a, jint thinking, jbyteArray preset, jboolean retry) {
     try {
         auto& s = get(h);
+        const int context=s.context;
         const int n = e->GetArrayLength(a);
         if (!n || n % 2 == 0) throw std::runtime_error("turns");
         std::vector<std::string> text(n);
@@ -142,7 +180,7 @@ extern "C" JNIEXPORT jboolean JNICALL ENTRY(thinkingPrefix)(JNIEnv *e,jobject,jl
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(prefill)(JNIEnv *e,jobject,jlong h) {
     try {
         auto& s=get(h);
-        int size=std::min<int>(batch,int(s.prompt.size())-int(s.cache.size()));
+        int size=std::min<int>(s.batch,int(s.prompt.size())-int(s.cache.size()));
         if (size>0) s.decode(s.prompt.data()+s.cache.size(),size);
         return s.cache.size()<s.prompt.size();
     } catch (...) {fail(e,"prefill"); return false;}
@@ -151,7 +189,7 @@ extern "C" JNIEXPORT jboolean JNICALL ENTRY(prefill)(JNIEnv *e,jobject,jlong h) 
 extern "C" JNIEXPORT jbyteArray JNICALL ENTRY(next)(JNIEnv *e,jobject,jlong h) {
     try {
         auto& s=get(h);
-        if (s.cache.size() >= context) throw std::runtime_error("full");
+        if (s.cache.size() >= size_t(s.context)) throw std::runtime_error("full");
         auto token=llama_sampler_sample(s.sampler,s.ctx,-1);
         auto vocab=llama_model_get_vocab(s.model);
         if (llama_vocab_is_eog(vocab,token)) return nullptr;
