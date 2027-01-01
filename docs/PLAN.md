@@ -1,5 +1,12 @@
 # Yol haritası
 
+## 0.8 · Ajan modu
+
+- [x] Sohbet kutusunda isteğe bağlı Ajan modu, özel yerel model planı ve normal sohbet ayrımı.
+- [x] Dört izinli araca sınırlı JSON, alan denetimi, düzenlenebilir onay, iptal ve hata yolları.
+- [ ] Gerçek GGUF ile dört araç seçimi ve parametre kabul ölçümü; fiziksel S25 Ultra performansı.
+- [ ] Birden çok adım, kullanıcı izinli yeni araçlar, dosya alanı ve tekrar eden rutinler.
+
 ## 0.7 · Sohbetten saat komutları
 
 - [x] Açık alarm ve sayaç istekleri için modele bağımlı olmayan ayrıştırma, eksik bilgi seçimi ve onay.

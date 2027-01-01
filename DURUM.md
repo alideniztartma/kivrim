@@ -1,5 +1,11 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.8.0 denemesi
+
+- Kullanıcının ikinci isteğiyle sohbet kutusuna isteğe bağlı Ajan modu eklendi. Dört telefon aracı için yerel modelden doğrulanabilir ve düzenlenebilir taslak alır; normal sohbeti ayırır, desteklenmeyen ve hatalı çıktı hiçbir işlem başlatmaz. Birden fazla eylem veya modelin kendiliğinden yürütmesi kapsam dışı. 0.7 doğrudan saat komutları korunur.
+- 0.7 S25 Ultra APK, 53175280895 geçerli CI ve özel test imzasıyla doğrulandı (versionCode 9, paket me.alideniz.kivrim). 0.6 sertifikasıyla aynı; APK SHA-256 50c85a1901c01de2ae1836df595357b02333de9d774e45265817e0a62e030406. Fiziksel Samsung Saat kurulumu henüz denenmedi.
+- 0.8'de dört Python testi, 30 senaryo veri kontrolü ve 8192 C++ önbellek geçişi geçti. Ajan JSON, gerçek araç seçimi ve onay ekranı testleri eklendi; Android ve isteğe bağlı Qwen CI sonucu bekleniyor. versionCode 10.
+
 ## 1 Ocak 2027 • 0.7.0 denemesi
 
 - Kullanıcı doğrudan sohbetten alarm kurmanın çalışma biçimini düzelttirmeyi istedi. Önceki sürümde sadece Görevler paneli araç çağırıyordu. 0.7, açık Türkçe alarm ve dakika sayacı komutunu cihazda, model olmadan ayrıştırır; kısa saat ve süre onayı gösterir. Eksik, desteklenmeyen veya tarih ile uyuşmayan giriş çalıştırılmaz. Android Saat uygulamasına açıkça onaylanan istek gönderilir; sonuç fiziksel Saat'ten denetlenir. Kod modu ve normal sohbet korunur.

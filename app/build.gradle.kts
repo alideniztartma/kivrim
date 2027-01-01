@@ -14,8 +14,8 @@ android {
         minSdk = if (snapdragon) 34 else 28
         targetSdk = 35
         buildConfigField("boolean","HTP",snapdragon.toString())
-        versionCode = 9
-        versionName = if (snapdragon) "0.7.0-s25" else "0.7.0"
+        versionCode = 10
+        versionName = if (snapdragon) "0.8.0-s25" else "0.8.0"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release") }

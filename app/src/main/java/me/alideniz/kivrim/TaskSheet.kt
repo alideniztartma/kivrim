@@ -27,14 +27,15 @@ import kotlinx.coroutines.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TaskSheet(vm:ChatModel,initial:String,hasModel:Boolean,close:()->Unit) {
+internal fun TaskSheet(initial:String,hasModel:Boolean,propose:suspend (String)->TaskPlan,initialPlan:TaskPlan?=null,
+                       completed:(Tool)->Unit={},close:()->Unit) {
     val context=LocalContext.current
     val focus=LocalFocusManager.current
     val scope=rememberCoroutineScope()
     val zone=ZoneId.systemDefault()
     var request by remember { mutableStateOf(initial.take(1000)) }
-    var plan by remember { mutableStateOf(TaskPlan()) }
-    var notice by remember { mutableStateOf("") }
+    var plan by remember { mutableStateOf(initialPlan ?: TaskPlan()) }
+    var notice by remember { mutableStateOf(if(initialPlan==null) "" else "Modelin taslağı. Alanları kontrol et; henüz işlem yapılmadı.") }
     var working by remember { mutableStateOf(false) }
     var handoff by remember { mutableStateOf(false) }
     val wm=remember { WorkManager.getInstance(context) }
@@ -102,24 +103,25 @@ internal fun TaskSheet(vm:ChatModel,initial:String,hasModel:Boolean,close:()->Un
             if(task.tool==Tool.REMINDER) {
                 withContext(Dispatchers.IO) { context.scheduleReminder(task,zone) }
                 Toast.makeText(context,"Hatırlatma planlandı.",Toast.LENGTH_SHORT).show()
-            } else context.startActivity(task.intentFor(zone))
+            } else context.startActivity(task.intentFor(zone,skipClockUi=initialPlan!=null && task.tool in listOf(Tool.ALARM,Tool.TIMER)))
             handoff=true
+            completed(task.tool)
             close()
         }
     }
 
-    ModalBottomSheet(onDismissRequest=close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
+    ModalBottomSheet(onDismissRequest={if(!working) close()},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),
         containerColor=Base) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
             .padding(start=20.dp,end=20.dp,bottom=24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Text("Görevler",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,fontSize=26.sp)
-            if(hasModel) {
+            Text(if(initialPlan==null) "Görevler" else "Ajan önerisi",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,fontSize=26.sp)
+            if(hasModel && initialPlan==null) {
                 OutlinedTextField(value=request,onValueChange={ if(it.length<=1000) request=it },enabled=!working,
                     modifier=Modifier.fillMaxWidth(),maxLines=4,shape=RoundedCornerShape(18.dp),
                     label={Text("Ne yapalım?")},placeholder={ Text("Yarın 16.00’da 45 dakika fizik çalış") })
                 FilledTonalButton(enabled=!working && request.isNotBlank(),onClick={
                     perform("Taslak çıkarılamadı. Aşağıdaki alanları elle doldurabilirsin.") {
-                        val proposal=vm.propose(request)
+                        val proposal=propose(request)
                         plan=proposal
                         notice="Taslak hazır. Alanları kontrol et. Henüz işlem yapılmadı."
                     }
@@ -128,14 +130,14 @@ internal fun TaskSheet(vm:ChatModel,initial:String,hasModel:Boolean,close:()->Un
             if(working) LinearProgressIndicator(Modifier.fillMaxWidth())
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                 Tool.entries.forEach { tool ->
-                    FilterChip(selected=plan.tool==tool,enabled=!working,onClick={edit(plan.copy(tool=tool))},
+                    FilterChip(selected=plan.tool==tool,enabled=!working,onClick={ edit(if(tool==plan.tool) plan else TaskPlan(tool,title=plan.title)) },
                         label={ Text(tool.label) })
                 }
             }
             OutlinedTextField(value=plan.title,enabled=!working,onValueChange={if(it.length<=140) edit(plan.copy(title=it))},
                 modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Başlık")},shape=RoundedCornerShape(16.dp))
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                if(plan.tool==Tool.EVENT || plan.tool==Tool.REMINDER) {
+                if(plan.tool==Tool.EVENT || plan.tool==Tool.REMINDER || plan.tool==Tool.ALARM && plan.date.isNotBlank()) {
                     OutlinedButton(enabled=!working,onClick={
                         val d=plan.day() ?: LocalDate.now(zone)
                         DatePickerDialog(context,{_,y,m,day->edit(plan.copy(date=LocalDate.of(y,m+1,day).toString()))},
@@ -164,14 +166,18 @@ internal fun TaskSheet(vm:ChatModel,initial:String,hasModel:Boolean,close:()->Un
                 Tool.EVENT -> if(context.canReadCalendar()) "Yalnız dolu saatler kontrol edilir. Kaydı takvimde tamamla."
                     else "Uygunluk kontrol edilmedi. Kaydı takvimde tamamla."
                 Tool.REMINDER -> "Hatırlatma telefona kaydedilir. Pil kısıtlamaları bildirimi geciktirebilir."
-                Tool.ALARM -> "Bir sonraki seçili saat için alarm isteği Saat uygulamasına gider."
+                Tool.ALARM -> plan.time()?.let { chosen ->
+                    val day=nextAlarmDate(chosen,ZonedDateTime.now(zone))
+                    "Bir sonraki alarm: "+day.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))+" "+plan.clock+
+                        ". İstek Saat uygulamasına gider."
+                } ?: "Bir sonraki seçili saat için alarm isteği Saat uygulamasına gider."
                 Tool.TIMER -> "Onayladığında istek Saat uygulamasına gönderilir."
             },fontSize=13.sp,lineHeight=19.sp,color=Muted)
             if(notice.isNotBlank()) Text(notice,color=Mint,fontSize=14.sp)
             Button(enabled=!working && !handoff,onClick={confirm()},modifier=Modifier.fillMaxWidth().heightIn(min=50.dp)) {
                 Text(plan.tool.action)
             }
-            TextButton(onClick=close,modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Vazgeç") }
+            TextButton(enabled=!working,onClick=close,modifier=Modifier.align(Alignment.CenterHorizontally)) { Text("Vazgeç") }
             val scheduled=reminders.filterNot { it.state.isFinished }
             if(scheduled.isNotEmpty()) {
                 HorizontalDivider(color=Panel)

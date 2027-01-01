@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
@@ -112,6 +114,11 @@ private fun Conversation(vm: ChatModel) {
     var draft by remember { mutableStateOf("") }
     var clockRequest by remember { mutableStateOf<ClockCommand?>(null) }
     var clockStatus by remember { mutableStateOf("") }
+    var agent by rememberSaveable { mutableStateOf(false) }
+    var agentWorking by remember { mutableStateOf(false) }
+    var agentJob by remember { mutableStateOf<Job?>(null) }
+    var agentReview by remember { mutableStateOf<TaskPlan?>(null) }
+    var agentStatus by remember { mutableStateOf("") }
     val directClock=remember(draft,code) { if(code) null else clockCommand(draft) }
     var pending by remember { mutableStateOf<Destination?>(null) }
     val waiting = ui.stage==Stage.LOADING
@@ -135,6 +142,7 @@ private fun Conversation(vm: ChatModel) {
         focus.clearFocus()
         draft=nextDraft(ui.temporary,ui.turns.isNotEmpty(),draft,to)
         clockStatus=""
+        agentStatus=""
         if(to.id!=null) vm.openChat(to.id) else vm.clear(to.temporary)
     }
     fun navigate(to:Destination) {
@@ -144,7 +152,7 @@ private fun Conversation(vm: ChatModel) {
         if(confirmLeaving(ui.temporary,ui.turns.isNotEmpty(),draft)) pending=to else go(to)
     }
     fun toggleTemporary() = navigate(Destination(temporary=!ui.temporary))
-    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && clockRequest==null && pending==null) {
+    BackHandler(ui.temporary && !waiting && !writing && !drawer.isOpen && !sheet && !performance && !tasks && !settings && agentReview==null && clockRequest==null && pending==null) {
         navigate(Destination())
     }
     BackHandler(drawer.isOpen) { closeDrawer() }
@@ -275,7 +283,7 @@ private fun Conversation(vm: ChatModel) {
                 }
             }
             Welcome(ui.stage,ui.name,ui.temporary,ui.progress,ui.transfer,code,move,
-                {models(true)},{choose()},{vm.stop()})
+                {models(true)},{choose()},{if(agentWorking) agentJob?.cancel() else vm.stop()})
             androidx.compose.animation.AnimatedVisibility(visible=away && active,modifier=Modifier.align(Alignment.BottomCenter).padding(bottom=10.dp),
                 enter=fadeIn()+scaleIn(initialScale=0.84f),exit=fadeOut()+scaleOut(targetScale=0.84f)) {
                 FilledIconButton(onClick={scope.launch { scroll.animateScrollToItem(0) }},
@@ -287,7 +295,8 @@ private fun Conversation(vm: ChatModel) {
         }
         if(ready || writing) Row(Modifier.fillMaxWidth().padding(start=5.dp),verticalAlignment=Alignment.CenterVertically) {
             ModePicker(mode,!writing) {vm.profile(ui.profile.copy(mode=it))}
-            TextButton(enabled=ready,onClick={focus.clearFocus();tasks=true}) { Text("Görevler") }
+            FilterChip(selected=agent && !code,enabled=ready && !code,onClick={agent=!agent;agentStatus=""},label={Text("Ajan")})
+            Spacer(Modifier.width(5.dp))
             Spacer(Modifier.weight(1f))
             ui.stats?.let {
                 TextButton(onClick={performance=true}) {
@@ -297,6 +306,11 @@ private fun Conversation(vm: ChatModel) {
             }
         }
         ui.error?.let { Text(it,color=Color(0xFFFFC5AB),modifier=Modifier.padding(8.dp)) }
+        if(agentWorking) Row(Modifier.fillMaxWidth().padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically) {
+            LinearProgressIndicator(Modifier.weight(1f))
+            Text("Ajan inceliyor",Modifier.padding(start=8.dp),color=Muted,fontSize=12.sp)
+        }
+        if(agentStatus.isNotBlank()) Text(agentStatus,color=Mint,fontSize=13.sp,modifier=Modifier.padding(horizontal=5.dp,vertical=5.dp))
         if(clockStatus.isNotBlank()) Text(clockStatus, color=Mint, fontSize=13.sp,
             modifier=Modifier.padding(horizontal=5.dp,vertical=5.dp))
         val rim by animateColorAsState(when { ui.temporary -> Mint.copy(alpha=0.74f); code -> Mint.copy(alpha=.42f); else -> Color(0xFF393F40) },
@@ -307,12 +321,13 @@ private fun Conversation(vm: ChatModel) {
             IconToggleButton(checked=code,onCheckedChange={code=it},modifier=Modifier.semantics {contentDescription="Kod modu"}) {
                 CodeGlyph(tint,code)
             }
-            BasicTextField(value=draft,onValueChange={ if(it.length<=16000) { draft=it; clockStatus="" } },
+            BasicTextField(value=draft,enabled=!agentWorking,onValueChange={ if(it.length<=16000) { draft=it; clockStatus="";agentStatus="" } },
                 textStyle=LocalTextStyle.current.copy(color=Color.White,fontSize=16.sp),maxLines=5,
                 cursorBrush=SolidColor(Mint),modifier=Modifier.weight(1f).padding(horizontal=5.dp),
                 decorationBox={field -> Box {
                     if(draft.isEmpty()) Crossfade(when {
                         code -> "Kod yazdır"
+                        agent && ready -> "Ajanla bir görev yap"
                         ui.temporary -> "Geçici mesaj yaz"
                         else -> "Mesaj yaz"
                     },animationSpec=tween(150),label="İpucu") { Text(it,color=Muted,maxLines=1) }
@@ -322,15 +337,44 @@ private fun Conversation(vm: ChatModel) {
             val pressed by press.collectIsPressedAsState()
             val shrink = animateFloatAsState(if (pressed) 0.91f else 1f,
                 spring(dampingRatio=0.78f, stiffness=700f), label="Basma")
-            FilledIconButton(interactionSource=press,enabled=!waiting && (writing || !ready || draft.isNotBlank()),onClick={
+            FilledIconButton(interactionSource=press,enabled=agentWorking || !waiting && (writing || !ready || draft.isNotBlank()),onClick={
                 when {
+                    agentWorking -> agentJob?.cancel()
                     writing -> vm.stop()
+                    agent && ready && !code -> {
+                        focus.clearFocus()
+                        val request=draft.trim()
+                        if(request.length>1000) agentStatus="Ajan için isteğini 1000 karakterden kısa yaz."
+                        else if(request.isNotEmpty()) {
+                            agentWorking=true
+                            agentStatus=""
+                            clockStatus=""
+                            agentJob=scope.launch {
+                                try {
+                                    when(val decision=vm.proposeAgent(request)) {
+                                        AgentDecision.Chat -> {
+                                            agentStatus="Ajan bir işlem seçmedi. Sohbet yanıtı hazırlanıyor."
+                                            if(draft.trim()==request) draft=""
+                                            vm.send(request,false,mode)
+                                        }
+                                        AgentDecision.Unsupported -> agentStatus="Bu işlem henüz desteklenmiyor. Alarm, sayaç, takvim veya hatırlatma iste."
+                                        is AgentDecision.Review -> agentReview=decision.plan
+                                    }
+                                } catch(e:CancellationException) {
+                                    agentStatus="Ajan durduruldu."
+                                    throw e
+                                } catch(_:Exception) {
+                                    agentStatus="Model geçerli bir görev taslağı çıkaramadı. İsteğini kısalt veya başka model dene."
+                                } finally { agentWorking=false }
+                            }
+                        }
+                    }
                     directClock!=null -> { focus.clearFocus(); clockRequest=directClock }
                     !ready -> models()
                     else -> { focus.clearFocus(); vm.send(draft,code,mode); draft="" }
                 }
-            },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing) "Durdur" else if(ready || directClock!=null) "Gönder" else "Model seç" }) {
-                AnimatedContent(writing,transitionSpec={
+            },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing || agentWorking) "Durdur" else if(ready || directClock!=null) "Gönder" else "Model seç" }) {
+                AnimatedContent(writing || agentWorking,transitionSpec={
                     (fadeIn(tween(120))+scaleIn(initialScale=0.75f)) togetherWith fadeOut(tween(90))
                 },label="Gönder") { stop ->
                     if(stop) Box(Modifier.size(15.dp).background(LocalContentColor.current,RoundedCornerShape(4.dp)))
@@ -340,7 +384,18 @@ private fun Conversation(vm: ChatModel) {
         }
     }
     }
-    if(tasks) TaskSheet(vm,draft,ui.active!=null) { tasks=false }
+    if(tasks) TaskSheet(draft,ui.active!=null,vm::propose) { tasks=false }
+    agentReview?.let { plan ->
+        TaskSheet(draft,false,vm::propose,initialPlan=plan,completed={ tool ->
+            draft=""
+            agentStatus=when(tool) {
+                Tool.EVENT -> "Takvim uygulaması açıldı. Kaydı orada tamamla."
+                Tool.REMINDER -> "Hatırlatma bu telefonda planlandı."
+                Tool.ALARM -> "Alarm isteği Saat uygulamasına gönderildi. Alarmı oradan kontrol et."
+                Tool.TIMER -> "Sayaç isteği Saat uygulamasına gönderildi. Sayacı oradan kontrol et."
+            }
+        },close={agentReview=null})
+    }
     clockRequest?.let { request ->
         ClockConfirm(request,close={clockRequest=null},sent={
             clockRequest=null

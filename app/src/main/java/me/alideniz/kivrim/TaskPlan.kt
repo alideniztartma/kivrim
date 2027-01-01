@@ -26,7 +26,15 @@ data class TaskPlan(val tool:Tool=Tool.EVENT,val title:String="",val date:String
         if((tool==Tool.EVENT || tool==Tool.TIMER) && length()==null) return "1 ile 1440 dakika arasında bir süre gir."
         if(tool==Tool.TIMER) return null
         if(time()==null) return "Saati 14:30 biçiminde yaz."
-        if(tool==Tool.ALARM) return null
+        if(tool==Tool.ALARM) {
+            val chosen=requireNotNull(time())
+            val actual=now.atZone(zone)
+            val next=nextAlarmDate(chosen,actual)
+            if(date.isNotBlank() && day()!=next) return "Yalnız bir sonraki bu saat için alarm kurulabilir. Günü kontrol et."
+            if(zone.rules.getValidOffsets(LocalDateTime.of(next,chosen)).size!=1)
+                return "Bu saat zaman değişimi nedeniyle belirsiz. Başka saat seç."
+            return null
+        }
         val whenAt=start(zone) ?: return "Geçerli bir gün ve saat seç."
         if(!whenAt.isAfter(now)) return "Geçmiş bir saat seçtin."
         if(whenAt.isAfter(now.plusSeconds(366L*86400*5))) return "Önümüzdeki beş yıldan bir tarih seç."

@@ -366,6 +366,26 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Independent single-worker model planning: only structured, validated proposals leave this function.
+    suspend fun proposeAgent(request:String):AgentDecision {
+        val before=data.value
+        require(before.stage==Stage.READY && request.isNotBlank() && request.length<=1000)
+        data.value=before.copy(stage=Stage.LOADING,name="Ajan görevi inceliyor",error=null)
+        try {
+            return withContext(worker) {
+                var raw=""
+                engine.reply(listOf(request),Thinking.OFF,before.template,false,
+                    agentPrompt(java.time.LocalDateTime.now()),maxTokens=320) { raw=it }
+                ensureActive()
+                val parsed=parseReply(raw,false)
+                require(!parsed.thinking)
+                parseAgentDecision(parsed.answer)
+            }
+        } finally {
+            data.value=before
+        }
+    }
+
     fun revise(index:Int, edited:String?=null) {
         val turn=data.value.turns.getOrNull(index) ?: return
         send(edited ?: turn.query,turn.code,data.value.profile.mode,index,edited==null)

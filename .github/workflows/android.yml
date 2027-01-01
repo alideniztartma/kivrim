@@ -1,7 +1,7 @@
 name: Kivrim Android
 on:
   push:
-    branches: [main, 'kivrim/0.6-hiz-ve-arayuz', 'kivrim/0.7-sohbet-alarm']
+    branches: [main, 'kivrim/0.6-hiz-ve-arayuz', 'kivrim/0.7-sohbet-alarm', 'kivrim/0.8-ajan']
     paths-ignore: ['**.md', '.github/workflows/snapdragon.yml']
   workflow_dispatch:
 permissions:
@@ -80,7 +80,7 @@ jobs:
           path: app/build/ui-checks/*.png
           if-no-files-found: warn
       - name: Linux JNI library for the optional model test
-        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[resume-test]')
+        if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[resume-test]') || contains(github.event.head_commit.message, '[agent-test]'))
         continue-on-error: true
         run: |
           cmake -S app/src/main/cpp -B "$RUNNER_TEMP/jni" -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O1 -DNDEBUG" -DCMAKE_C_FLAGS_RELEASE="-O2 -DNDEBUG"
@@ -89,6 +89,7 @@ jobs:
         continue-on-error: true
         env:
           KIVRIM_HUB_CHECK: "1"
+          KIVRIM_AGENT_CHECK: ${{ contains(github.event.head_commit.message, '[agent-test]') && '1' || '0' }}
           KIVRIM_GEMMA_CHECK: ${{ contains(github.event.head_commit.message, '[gemma-test]') && '1' || '0' }}
           KIVRIM_RESUME_CHECK: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[resume-test]')) && '1' || '0' }}
         run: |

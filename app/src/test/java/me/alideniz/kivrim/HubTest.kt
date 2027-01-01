@@ -143,4 +143,48 @@ class HubTest {
             } finally { tmp.delete() }
         }
     }
+    @Test fun optionalAgentCheck() {
+        if(System.getenv("KIVRIM_AGENT_CHECK")!="1") return
+        check(System.getenv("KIVRIM_JNI_CHECK")=="1")
+        runBlocking {
+            val file=Hub.files("Qwen/Qwen2.5-1.5B-Instruct-GGUF").first { it.name.contains("q4_k_m",true) }
+            require(file.size in 100_000_000L..2_000_000_000L && file.digest!=null)
+            val tmp=File.createTempFile("kivrim-agent",".gguf")
+            try {
+                Hub.download(file,tmp) { _,_ -> }
+                val h=Native.open(tmp.absolutePath.encodeToByteArray(),4,4096,false)
+                try {
+                    val prompt=agentPrompt(java.time.LocalDateTime.of(2027,1,1,20,0)).encodeToByteArray()
+                    val cases=listOf("Bana sabah 07:30 için alarm kur" to Tool.ALARM,
+                        "5 dakika sayaç başlat" to Tool.TIMER,
+                        "Yarın 17:30'da ders çalışmamı hatırlat" to Tool.REMINDER,
+                        "Yarın 16:00'da 45 dakikalık fizik dersi takvime ekle" to Tool.EVENT)
+                    var correct=0
+                    for((index,pair) in cases.withIndex()) {
+                        Native.reset(h)
+                        assertTrue(Native.prepare(h,arrayOf(pair.first.encodeToByteArray()),Thinking.OFF.level,
+                            byteArrayOf(),false,prompt)>0)
+                        val raw=java.io.ByteArrayOutputStream()
+                        if(Native.thinkingPrefix(h)) raw.write("<think>".encodeToByteArray())
+                        while(Native.prefill(h)) { }
+                        for(i in 1..320) { val piece=Native.next(h) ?: break;raw.write(piece) }
+                        val plan=runCatching { parseAgentDecision(parseReply(raw.toString("UTF-8"),false).answer) }.getOrNull()
+                        val task=(plan as? AgentDecision.Review)?.plan
+                        val ok=task!=null && task.tool==pair.second && when(pair.second) {
+                            Tool.ALARM -> task.clock=="07:30"
+                            Tool.TIMER -> task.length()==5
+                            Tool.REMINDER -> task.date=="2027-01-02" && task.clock=="17:30"
+                            Tool.EVENT -> task.date=="2027-01-02" && task.clock=="16:00" && task.length()==45
+                        }
+                        if(ok) correct++
+                        println("KIVRIM_AGENT_CASE ${index+1} ok=$ok")
+                    }
+                    println("KIVRIM_AGENT_RESULT $correct/${cases.size}")
+                    assertEquals(cases.size,correct)
+                    println("KIVRIM_AGENT_OK")
+                } finally { Native.close(h) }
+            } finally { tmp.delete() }
+        }
+    }
+
 }

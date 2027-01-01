@@ -62,6 +62,12 @@ Mesaj kutusunun üstünden düzeyi değiştirebilirsin. **Otomatik** model şabl
 
 Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thought…<channel|>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
 
+## Ajan modu (0.8)
+
+Bir GGUF modelini aç, mesaj kutusunun üstünde **Ajan** seçeneğini etkinleştir. Örneğin “Yarın 16.00’da 45 dakika fizik çalışmam için takvime bir etkinlik ekle” yaz. Yerel model dört izinli araçtan birini seçip düzenlenebilir bir görev taslağı hazırlar. Doğru başlık, gün, saat ve süreyi kontrol edip onayla. İptal etmek hiçbir işlem yapmaz. Sıradan bir soru seçilirse sohbet yanıtı üretilir; desteklenmeyen istek veya hatalı model çıktısı işlem başlatmaz. Basit alarm ve sayaçlar Ajan kapalıyken de çalışır; model kapalıysa doğrudan komut yolunu kullan.
+
+İşlem yeteneği dört araçla sınırlıdır: alarm, sayaç, takvim etkinliği, yerel hatırlatma. Çok adımlı görev, uygulama kontrolü, mesaj gönderme veya tekrarlanan rutinler henüz desteklenmez. Model çıktısı icra komutu değildir. Takvim ve Saat uygulamasına aktarım tamamlanmış bir kayıt olarak gösterilmez. Modelin anlayışı seçtiğin GGUF'a bağlıdır.
+
 ## Sohbetten alarm ve sayaç (0.7)
 
 Mesaj kutusuna **“Yarın sabah 7'ye alarm kur”** veya **“5 dakikalık sayaç başlat”** yaz. Model açık olmasa bile, doğrudan saat onayı gelir. Saati/süreyi kontrol et ve Onayla'ya dokun. Eksik saat sorulur; uygulama tarihi ya da süreyi uydurmaz. İstek telefonun Saat uygulamasına gönderilir; Android'in gerçek alarmı/sayacı oradan kontrol et. Tekrarlı veya bir sonraki saatten daha uzak tarihli alarmları Saat uygulamasında kur. Bu komutlar yerel kurallarla ayrıştırılır; normal sohbet ve kod modu değişmez, model çıktıları işlem başlatmaz.

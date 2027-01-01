@@ -63,3 +63,8 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 ## 0.7 ile değişenler
 
 - ClockCommand yalnız kullanıcının açık tek saat komutunu yerel olarak tanır; model metni veya kod modu bu yola girmez. ClockConfirm tek onaydan önce kesin saat/günü gösterir, iptal taslağı korur ve Saat uygulamasına gönderim yapılmasını gerçek alarm kurulumu diye sunmaz. Saat uygulamasının davranışı fiziksel telefonda doğrulanmalıdır.
+
+## 0.8 ile değişenler
+
+- Ajan modu kullanıcı tarafından seçilir; AgentPlan yalnız CHAT, UNSUPPORTED veya dört izinli araçtan birinin TASK taslağını kabul eder. ChatModel.proposeAgent yerel tek motor kuyruğunda çalışır, kullanıcı profili ve geçmişini araç seçiciye taşımaz. Model çıktısının kendisi hiçbir izin veya eylem yetkisi vermez. TaskSheet başlık, zaman, süre ve kullanıcının açık onayı üzerinden işlem yapar. Asla modelin bir dış işlemi tamamladığını söyleme.
+- İsteğe bağlı gerçek Qwen ajan testi dört kurgu istekte araç ve zaman alanını ölçer; sonuç yoksa başarılı diye kaydetme.
