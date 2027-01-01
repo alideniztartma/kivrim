@@ -2,6 +2,7 @@ package me.alideniz.kivrim
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Assert.*
 import org.junit.Rule
@@ -29,7 +30,8 @@ class AgentReviewTest {
         compose.onNodeWithText("Saat uygulamasına gönder").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Modelle taslak hazırla").assertDoesNotExist()
         compose.runOnIdle {assertFalse(completed);assertFalse(closed)}
-        compose.onNodeWithText("Vazgeç").performScrollTo().performClick()
+        compose.onNodeWithText("Vazgeç").performScrollTo().assertIsEnabled()
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.runOnIdle {assertFalse(completed);assertTrue(closed)}
     }
 }
