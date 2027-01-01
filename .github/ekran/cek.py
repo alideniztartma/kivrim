@@ -40,7 +40,7 @@ println(enUzun(s)) // gökkuşağı
 
 Eşitlik olursa ilk bulunan sözcük kalır."""
 adb("root"); time.sleep(3); sh("settings put system show_touches 0")
-for who in("once","sonra"):
+for who in("sonra",):
     adb("uninstall",PKG); print(adb("install","-t",f"/tmp/{who}.apk").decode())
     chat(1,"Gökkuşağı nasıl oluşur?",[("Gökkuşağı nasıl oluşur?",False,A)],60)
     chat(2,"En uzun sözcüğü bul",[("Kotlin’de listedeki en uzun sözcüğü bulan işlev yaz",True,B)],7200)

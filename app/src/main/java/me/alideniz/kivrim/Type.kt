@@ -5,6 +5,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 // Static cuts of Recursive. One family covers headings, chat and code, so the
 // three share letter shapes. Axis values are listed in docs/TASARIM.md.
@@ -15,7 +16,8 @@ internal val KivrimText = FontFamily(
 internal val KivrimTitle = FontFamily(Font(R.font.kivrim_title,FontWeight.Bold))
 internal val KivrimMono = FontFamily(Font(R.font.kivrim_mono,FontWeight.Normal))
 
-private fun TextStyle.text() = copy(fontFamily=KivrimText)
+// Material's tracking is tuned for Roboto. Recursive is already open, so drop it.
+private fun TextStyle.text() = copy(fontFamily=KivrimText,letterSpacing=0.sp)
 private fun TextStyle.title() = copy(fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
 
 // Every style is set, so dialogs, menus and buttons follow without extra work.
