@@ -1,5 +1,16 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.4.0-dev, geçici sohbet ve performans
+
+[d315dac](https://github.com/alideniztartma/kivrim/commit/d315dacda1d2a046d757341310c69fae98d7d45e) için [Android derlemesi](https://github.com/alideniztartma/kivrim/actions/runs/53134674462) tamamlandı. [APK arşivi](https://github.com/alideniztartma/kivrim/actions/runs/53134674462/artifacts/18400150822) ve [iki boş Android test ekranı](https://github.com/alideniztartma/kivrim/actions/runs/53134674462/artifacts/18399209014) geçicidir.
+
+- 40.331.432 bayt, ARM64, versionCode 5, API 28 ve üstü. APK SHA-256 değeri `b7fd011651da1810573ccea01f161a36c8c49bc707674949487935aee3b80d0c`. Arşiv ve APK özeti, v2 imzası, dokuz JNI işlevi ve 16 KiB arşiv hizalaması denetlendi. OpenCL zorunlu bir dinamik bağımlılık olarak görünmüyor.
+- 0.3 ve 0259d50 deneme paketleriyle imza farklı. Eski uygulamanın kaldırılması uygulamaya özel sohbetleri ve modelleri siler. Öncelik proje sahibinin yönettiği kalıcı test imzası ve dışa aktarma. Herkese açık depoya imza anahtarı veya parola ekleme.
+- 0259d50 içindeki motor düzeltmesi ve yazı tipi değişiklikleri korundu. Beş font dosyasının iki APK içindeki baytları eşleşti. Geçici sohbet simgesi sağ üstte. Taslak ve sohbet içeriği olan geçici oturumlar için çıkış onayı, akış sırasında son mesaja dönüş ve yerleşim katmanlarıyla karşılama hareketi eklendi.
+- Yerel Python kontrolleri dört testi, 30 senaryo kaydını ve C++ testi 8.192 önbellek geçişini geçti. Gradle testDebugUnitTest ve assembleDebug başarılı. Android 14 Robolectric testindeki konum, geçici moda giriş, kapatmaktan vazgeçme ve taslağın normal sohbete taşınmaması denetlendi. İki ekran görüntüsü incelendi. Model yanıtı kullanılmadı.
+- Dört canlı doğrulama geçti. KIVRIM_HUB_OK Qwen2.5 dosya başlığını doğruladı. KIVRIM_RESUME_OK SmolLM2 aktarımını 1.004.034 bayttan sürdürüp 105.454.144 bayta tamamladı. KIVRIM_JNI_OK Linux üzerinde GPU isteğinin CPU’ya düşmesini, 2.048 token bağlamını ve Jinja ile 38 token girdi, 133 bayt çıktı alınmasını doğruladı. KIVRIM_GEMMA_OK önceki 3.616.703.552 baytlık Gemma4-E2B-Turkish-Legal-QA-v4-Q5_K_M ile 17 token girdiden 18 karakterlik yanıt aldı. Bunlar hız veya yanıt kalitesi ölçümü değildir.
+- Fiziksel telefonda Adreno/OpenCL ve CPU hızları, ısınma, bellek, uzun akış, animasyon kare süreleri ve PocketPal henüz karşılaştırılmadı. Bir sonraki deneme belgeleri docs/PERFORMANS.md ve docs/KURULUM.md içinde.
+
 ## 1 Ocak 2027 • 0.4.0-dev, derleme düzeltmesi ve yazı tipi
 
 - [b5947af](https://github.com/alideniztartma/kivrim/actions/runs/53105757810) derlemesi `bridge.cpp` içindeki `mp.use_mmap` yüzünden durdu. Sabitlenen llama.cpp sürümünde bu alan yok. Aynı satır 31 Aralık'ta da çıkarılmıştı. Yeniden çıkarıldı, varsayılan `load_mode` CPU'da bellek eşlemeyi kullanır.

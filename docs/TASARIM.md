@@ -7,7 +7,8 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Zemin ve mesaj | #101213 ve #282A2C |
 | Ana vurgu | #A2E8CC |
 | Metin | #F6F8F7 ve #C0C4C4 |
-| Başlık | Model adı, yükleme ve çalışma durumu |
+| Başlık | Model adı, çalışma durumu ve sağda geçici sohbet düğmesi |
+| Geçici sohbet | Kesik çizgili konuşma simgesi, yeşil çerçeve ve açık durum etiketi |
 | Mesajlar | Kullanıcı balonu sağda, asistan açık zeminsiz solda |
 | Alt alan | Kod modu, büyüyen giriş, gönder veya durdur |
 | Sol menü | Yandan açılan ve sürüklenebilen gezinme çekmecesi |
@@ -31,9 +32,9 @@ Dosyalar Google Fonts deposundan alındı, değişken olanlar fontTools ile sabi
 
 ## Hareket
 
-- Karşılama ortada, arka plansız nane yeşili şeritle başlar. İlk mesajda simge ve başlık 380 ms içinde sol üste gider, yeni sohbette merkeze döner. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.
+- Karşılama ortada, arka plansız nane yeşili şeritle başlar. İlk mesajda simge ve başlık 410 ms içinde sol üste gider, yeni sohbette 340 ms içinde merkeze döner. Metin ve simge sabit boyutta ölçülür. Hareket sırasında yerleşim katmanlarının konum ve ölçekleri değişir. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.
 - Durum geçişleri, mesaj girişi, kod modu rengi ve klavyeye uyumlu yazı alanı kısa tutulur. Üretimde her sözcüğü ayrıca canlandırma.
-- Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme.
+- Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme. Uzaklaşınca son mesaja döndüren ok gösterilir. Akışta her güncelleme için yeniden kaydırma çağrısı yapma.
 - Fiziksel cihazda Android animasyon ölçeği 0 ve 1, büyük yazı, ekran döndürme, TalkBack, uzun kod satırları ve açık klavye test edilecek.
 
 İlk tasarımdaki kişisel selamlama yerine genel metin kullanılır. Takvim kartı yalnızca doğrulanmış veri geldiğinde eklenecek. Mikrofon ve ses dalgası işlevleri hazır olduğunda görünür olacak.

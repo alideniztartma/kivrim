@@ -2,6 +2,10 @@
 
 ## İlk hedef • Yerel sohbet ve kod
 
+- [x] 0.4 ile sağ üstte geçici sohbet, çıkış onayı ve son mesaja dönüş.
+- [x] Model başına CPU ve bağlam ayarı, anlık bellek ölçümü ve deneysel Adreno OpenCL yolu.
+- [ ] Fiziksel cihazda GPU ve CPU karşılaştırması, imzalı güncelleme ve veri koruma denemesi.
+
 - [x] Hugging Face arama, cihazdan içe aktarma, birden fazla kayıtlı model ve tek etkin motor.
 - [x] Aktarım bildirimleri ve arka planda indirme kodu, koşullu kaldığı yerden sürdürme.
 - [x] 0.3 ile yerel sohbet geçmişi, tek tek silme, geçici sohbet, mesaj düzenleme ve yanıt yenileme.

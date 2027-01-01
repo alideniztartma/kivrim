@@ -15,8 +15,8 @@
 
 ## Bilinen sınırlar
 
-- CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 2.560 çıkış tokenı. İlk yanıtta açgözlü seçim, yeniden oluşturmada yeni bir rastgele tohum, top-k 40, top-p 0,92 ve sıcaklık 0,7 kullanılır. Varsayılanlar ölçümden sonra değişebilir.
-- Her modelin sohbet şablonu, düşünme etiketi ve özel token davranışı aynı değildir. Büyük modeller bellek baskısı yaratabilir. GPU ve NPU yolları eklenmedi.
+- Varsayılan ayarlar CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 2.560 çıkış tokenı. İlk yanıtta açgözlü seçim, yeniden oluşturmada yeni bir rastgele tohum, top-k 40, top-p 0,92 ve sıcaklık 0,7 kullanılır. Varsayılanlar ölçümden sonra değişebilir.
+- Her modelin sohbet şablonu, düşünme etiketi ve özel token davranışı aynı değildir. Büyük modeller bellek baskısı yaratabilir. NPU desteği yok.
 - Tüm yanıtı yeniden biçimlendirme uzun kodda maliyet oluşturabilir. Profil çıkarmadan karmaşık önbellek ekleme.
 - Yeni sohbet düğmesi modelin bağlamını ve önceki giriş dizisini sıfırlar. Bu işlem fiziksel belleğin her kopyasını silme garantisi vermez.
 
@@ -44,3 +44,9 @@ Motor şablonun eklediği açılış etiketini ve özel token olarak gönderilen
 - Otomatik modda önce gömülü şablon denenir. Gemma 4 için metin biçimi özel olarak ele alınır. Diğer durumlarda llama.cpp yerleşik şablonları, özel tokenlar ve mimari bilgisi değerlendirilir. Son seçenek düz metindir. Elle seçim gömülü şablonu atlar. Aynı BOS iki kez eklenmez.
 - `History.kt` her sohbeti `noBackupFilesDir/chats` altında ayrı tutar. İlk satır liste bilgileri, ikinci satır soru ve tamamlanan cevap dizisidir. Dosya aynı dizinde geçici ada yazılıp atomik olarak taşınır. Uygulama düzeyinde ek şifreleme yoktur. Liste okunurken mesajlar yüklenmez.
 - Soru başında ve üretim bitince birer kayıt yapılır. Geçici sohbette dosya kimliği verilmez. Normal konuşmada düzenleme ve yeniden üretim yeni kimlik alır. Önceki sorular korunur. Düzenlenen tur ve sonraki turlar yeni bağlama taşınmaz. Cihazda açık model değişse bile kayıtlar kullanılabilir.
+
+## 0.4 motor ayarları
+
+- Performance.kt CPU iş parçacığı sayısını ve bağlam sınırını doğrular. 2.048 bağlamda giriş partisi 128, diğerlerinde 256 olur. En eski çiftler atıldıktan sonra bile çıkış için 512 token kalmıyorsa istek reddedilir. Çıkış 2.560 token ve kalan bağlamla sınırlıdır.
+- OpenCL kullanımı isteğe bağlıdır. Android NDK derlemesi Khronos başlıklarını kullanır. Python betiği ggml kaynaklarının çağırdığı işlevler için türleri denetlenen bir yükleyici üretir. libOpenCL.so zorunlu bağlantı değildir. Kullanıcı GPU istediğinde cihazın uygulamaya açtığı sürücü aranır. Aygıt seçimi ve bellek ayırma başarısızsa CPU ile yükleme denenir. Sürücünün süreci sonlandırdığı durumlarda uygulama içi kurtarma garantisi yoktur.
+- CPU seçiliyse aygıt listesi boş bırakılır. GPU seçimi yeni yüklemede sıfırlanır. Daha önce etkinleştirilmiş bir GPU kullanılarak uygulamanın her açılışta tekrar çökmesini önlemek amaçlanır. Bir yanıt sonundaki PSS değeri uygulama sürecinin anlık ölçümüdür. En yüksek bellek tüketimini veya yalnızca model ağırlıklarını göstermez.

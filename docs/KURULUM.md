@@ -2,7 +2,7 @@
 
 ## Geliştirme ortamı
 
-JDK 17, Gradle 8.11.1, Android SDK 35, Build Tools 35.0.0, NDK 28.1.13356709 ve CMake 3.22.1 kullan. Paket kimliği `me.alideniz.kivrim`. Minimum Android API 28, hedef ABI arm64-v8a. Gradle Wrapper henüz depoda yok. Android Studio'da bu Gradle dağıtımını seç veya aynı sürümün komut satırını kullan.
+Python 3, JDK 17, Gradle 8.11.1, Android SDK 35, Build Tools 35.0.0, NDK 28.1.13356709 ve CMake 3.22.1 kullan. Paket kimliği `me.alideniz.kivrim`. Minimum Android API 28, hedef ABI arm64-v8a. Gradle Wrapper henüz depoda yok. Android Studio'da bu Gradle dağıtımını seç veya aynı sürümün komut satırını kullan.
 
 ```sh
 sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.1.13356709" "cmake;3.22.1"
@@ -34,9 +34,17 @@ GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini a�
 - [ ] İkinci soruyu değiştir, yeni konuşmada sonraki mesajların taşınmadığını ve özgün kaydın korunduğunu denetle. Yanıtı yenile, uygulamayı kapatıp aç. Bir kaydı silince diğerleri kalmalı.
 - [ ] Geçici sohbeti kapatıp aç. Sorular, düşünme metinleri ve yarım yanıtlar geçmişte görünmemeli. Normal sohbetin durdurulan sorusu yanıt olmadan saklanmalı.
 
+- [ ] Geçici sohbeti sağ üstten aç. Taslak yaz. Kapatmayı iptal edince taslak kalmalı. Kapatmayı onayladıktan sonra normal sohbete taşınmamalı.
+- [ ] Performans panelinden 2.048 ve 4.096 tokenı sırayla dene. Yeniden yüklemede sohbet ve CPU ayarı korunmalı. GPU seçeneğini hem Adreno cihazında hem sürücüye erişilemeyen bir cihazda kontrol et.
+- [ ] Uzun yanıt akışı sırasında yukarı kaydırıp oku. Son mesaja dönüş okunu ve 1,3 kat yazı boyutunda karşılama animasyonunu denetle.
+
+## Arayüz kontrolü
+
+TemporaryTest, Robolectric ile Android 14 üzerinde uygulamayı açar. Geçici sohbet düğmesinin sağ üstte olmasını ve taslak davranışını denetler. Yalnızca boş test ekranlarının çıktıları app/build/ui-checks içinde tutulur. İlk çalışmada Android test ortamının bağımlılıkları indirilir.
+
 ## Canlı testler
 
-Standart birim testleri ağ kullanmaz. GitHub Actions'ta APK paketlendikten sonra herkese açık bir depoda arama, dosya listeleme ve ilk dört bayt denetimi yapılır. Elle başlatılan iş akışı veya commit mesajındaki `[resume-test]` ek denetimleri açar. Bu adımlar harici servise bağlıdır. Başarılı derleme tek başına bunların geçtiğini göstermez.
+Standart testler model indirmez. GitHub Actions'ta APK paketlendikten sonra herkese açık bir depoda arama, dosya listeleme ve ilk dört bayt denetimi yapılır. Elle başlatılan iş akışı veya commit mesajındaki `[resume-test]` ek denetimleri açar. Bu adımlar harici servise bağlıdır. Başarılı derleme tek başına bunların geçtiğini göstermez.
 
 - `KIVRIM_HUB_OK` arama, liste ve GGUF başlığı doğrulandı.
 - `KIVRIM_RESUME_OK` küçük bir GGUF aktarımı kesildi, kaydedilen bayttan sürdü ve yayıncının SHA-256 değeri eşleşti.

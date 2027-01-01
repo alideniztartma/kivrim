@@ -13,12 +13,20 @@ Kıvrım, kendi Android telefonunda GGUF modelleriyle Türkçe sohbet etmeni ve 
 5. **</>** düğmesi kod modunu açar. Örneğin “Kotlin ile bir listeyi sıralayan bir fonksiyon ve iki test yaz.” Kod bloklarını yatay kaydırıp kopyalayabilirsin. Kıvrım üretilen kodu çalıştırmaz.
 6. **+** yeni sohbet başlatır. Uygulama kopyasını silmek için **Cihazım → Sil** yolunu kullan. Kayıtlı sohbetler modelden bağımsızdır. Telefondan seçtiğin asıl dosya korunur.
 
-## 0.3 ile sohbetler
+## Sohbetler
 
 - Sol üstteki menüde **Sohbetler** bölümünden bir konuşmayı aç veya çöp kutusuyla sil. Uygulama açılışta boş bir sohbet gösterir. Normal konuşmalar yalnızca bu telefonda, uygulamanın özel alanında saklanır. Uygulamayı kaldırdığında geçmiş de silinir.
-- **Geçici sohbet** seçersen yeni konuşma diske yazılmaz. Çıkmak için **+** ile normal sohbet aç. Geçici konuşmayı kapatırsan geri getiremezsin.
+- Sağ üstteki kesik çizgili konuşma simgesine dokunarak **Geçici sohbet** aç. Simge ve yazı alanının kenarı yeşile döner. Mesajlar diske yazılmaz. Çıkmak için aynı düğmeye tekrar dokun. Mesaj veya taslak varsa kapatmadan önce onay istenir.
 - **Düzenle** ile önceki soruyu değiştir. **Yeniden oluştur** ile etkin modele aynı soruyu tekrar gönder. Normal sohbette önceki konuşma korunur ve değişiklik ayrı bir kayıtta açılır. Geçici sohbette düzenlenen sorudan sonrası değişir.
 - Yalnızca tamamlanan yanıtlar saklanır. Durdurulan bir yanıtın sorusunu daha sonra yeniden gönderebilirsin. Düşünme bölümleri geçmişe yazılmaz.
+
+## 0.4 performans ayarları
+
+Model açıkken sol menüden **Performans** bölümüne gir. Son yanıtın altındaki süreye dokunarak da açabilirsin. CPU iş parçacığı sayısını ve bağlamı seçip **Modeli yeniden yükle** düğmesine bas. Ayarlar her model için ayrı hatırlanır. Sohbet korunur.
+
+- İlk denemede 4 iş parçacığı ve 4.096 token kullan. Bellek sınırlıysa 2.048 tokenı dene. 8.192 token daha fazla bellek gerektirir.
+- **GPU hızlandırma** deneyseldir. Uyumlu Adreno aygıtlarında OpenCL üzerinden en fazla sekiz katmanı GPU’ya gönderir. Sürücü açılamazsa CPU ile devam eder. Model tekrar açıldığında varsayılan işlemci CPU’dur.
+- İlk token süresi, üretim hızı ve yanıt sonunda uygulamanın kullandığı bellek panelde görünür. Farklı ayarları aynı modelle ve aynı istemle karşılaştır.
 
 ## Sohbet şablonu
 

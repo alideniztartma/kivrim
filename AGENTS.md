@@ -45,3 +45,5 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 
 - Sabitlenen llama.cpp sürümünde `llama_model_params.use_mmap` alanı yok. Bu ayar iki kez eklenip derlemeyi bozdu. Varsayılan `load_mode` zaten bellek eşlemeyi seçer, geri ekleme. Motor alanı kullanmadan önce sabitlenen sürümün `llama.h` dosyasına bak.
 - Yazı tipi aileleri `Type.kt` içinde. Yeni başlıkta `KivrimTitle`, kodda `KivrimMono` kullan. tests/test_fonts.py Türkçe harfleri denetler.
+- Geçici sohbetin sağ üstteki düğmesi ChatHeader.kt içinde. Yeni gezinme yollarında Navigation.kt içindeki çıkış onayını ve taslağın normal sohbete taşınmaması kuralını koru. Karşılama ölçülerini animasyonun her karesinde değiştirme.
+- Performance.kt içindeki bağlam değerlerini değiştirirsen JNI giriş doğrulamasını, kalan token hesabını ve testleri birlikte güncelle. Android OpenCL sürücüsü isteğe bağlı kalmalı. GPU’yu varsayılan açma ve fiziksel cihazda ölçmeden hız artışı bildirme.

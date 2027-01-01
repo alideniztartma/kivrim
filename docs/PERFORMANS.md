@@ -30,3 +30,11 @@ python3 tests/compare.py /path/to/results.csv
 ```
 
 Araç eşleşmiş tur oranlarının medyanını alır. Gecikmede küçük, hızda büyük değer iyidir. Eksik çiftler, yinelenen kayıtlar, geçersiz sayılar ve beşten az tur reddedilir. Betik telefon ölçümü yapmaz.
+
+## 0.4 ölçüm akışı
+
+1. **Sol menü → Performans** bölümünden önce 4 iş parçacığı, 4.096 token ve CPU seç. Ayarlar değiştiyse modeli yeniden yükle.
+2. İlk yanıt tamamlanınca alt kısımdaki süreye dokun. Süre, hız, token sayısı ve uygulamanın anlık PSS değerini not et. Mümkünse pil ve ısı bilgilerini de Android üzerinden kaydet.
+3. Bellek deneyi için 2.048 tokenı seç. Bağlamla birlikte giriş partisi 128’e düşer. Önceki sonuçlardan ayrı tut.
+4. Uyumlu cihazda 4.096 token ve aynı iş parçacığı sayısına dön. GPU’yu açıp modeli yeniden yükle. Panelde CPU yazarsa bu turu GPU sonucu sayma. Karma çalışmada en fazla sekiz katman GPU’ya ayrılır. Sürücü desteği ve hız kazancı fiziksel cihazda doğrulanmalıdır.
+5. Eşleşmiş PocketPal ölçümünde CPU ve GPU koşullarını karıştırma. Bir uygulamada aynı ayar sağlanamıyorsa bunu kaydet. Linux üzerindeki model deneyi telefon hız ölçümü sağlamaz.
