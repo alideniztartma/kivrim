@@ -12,7 +12,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 SDK yolunu ANDROID_HOME veya yerel local.properties ile sağla. İlk derleme Gradle bağımlılıklarını ve CMake üzerinden sabitlenmiş llama.cpp kaynağını indirir. Uygulamanın çalışması için sunucu gerekmez. Yerel motor kaynağı için CMake argümanlarına `-DFETCHCONTENT_SOURCE_DIR_LLAMA_SRC=/absolute/path/to/llama.cpp` eklenebilir. Kaynak sürümünü CMakeLists.txt ile eşleştir.
 
-GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini aç. APK test imzası kullanır. Her geçici çalışma ortamı farklı bir test sertifikası oluşturabilir. Eski APK kuruluysa kaynak dosyanın uygulama dışında durduğunu kontrol ettikten sonra eski uygulamayı kaldırıp yeni sürümü kur. Güncelleme uyuşmazlığında kaldırma uygulama verilerini siler, orijinal GGUF dosyanı koru.
+## Test sürümünü imzalama
+
+Geliştirme komutları kişisel debug anahtarını kullanır. Yukarıdaki adb komutunu ayrı bir test cihazında veya aynı debug imzası üzerinde çalıştır. 0.4.1 ile başlayan test serisinin imzası farklıdır.
+
+GitHub Actions yalnızca **kivrim-arm64-unsigned** arşivinde imzasız release APK üretir. Kaynak commit ve arşiv SHA-256 özetini doğrula. İmzalama proje sahibinin özel ortamında yapılır. İmza dosyası, parolası ve imzalı paket depoya veya Actions ortamına yüklenmez. Sadece bu test serisi için ayrılan PKCS12 dosyasını kullan. Bu anahtar mağaza dağıtımı için ayrılmamıştır.
+
+JDK 17 ile Android Gradle Plugin sürümüne uygun Google Maven `com.android.tools.build:apksig:8.9.2` kullan. CI mesajında `[sign-tool]` olduğunda kütüphane iki gün süreyle ayrı bir arşiv olarak hazırlanır. Bu sürümde kullanılan JAR'ın SHA-256 özeti `c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89`. Parolayı komut satırına yazma. Konsol istemini kullan.
+
+```sh
+java --class-path /private/apksig.jar tools/Sign.java /private/test.p12 app-release-unsigned.apk /private/kivrim.apk
+apksigner verify --verbose --print-certs /private/kivrim.apk
+```
+
+Android paket adını, aynı imza sertifikasını ve artan versionCode değerini kontrol et. 0.4.1 → 0.5.0 için 6 → 7 olmalı. 0.4.0-dev farklı anahtarla imzalandığı için doğrudan geçiş yok. Uygulamayı kaldırmak içindeki verileri siler. Bu sürümde yedek desteği yoktu. Önemli metinleri ve GGUF dosyalarını önce başka yere kopyala.
 
 ## Fiziksel cihaz kontrolü
 
@@ -27,7 +40,7 @@ GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini a�
 - [ ] Bildirim izni kabul ve ret durumlarında indirme başlat. Uygulamadan çık, ekranı kilitle, geri dön ve ilerlemeyi denetle. Zorla durdurmayı ayrı kaydet.
 - [ ] İnternet bağlantısını kes ve geri getir. Uyumlu depoda aktarımın kaldığı yerden sürdüğünü kontrol et. İptal edilen dosya kitaplığa eklenmemeli.
 - [ ] İki farklı model indir ve birini seç. Diğerinde Kullan seçeneğine basınca önceki konuşma korunmalı. Yalnız bir motor çalışmalı.
-- [ ] Düşünme destekli modelde üç modu dene. Kod örneği içindeki etiketlerin korunmasını ve yarım yanıtın sonraki isteğe eklenmemesini denetle.
+- [ ] Düşünme destekli modelde beş modu dene. Kod örneği içindeki etiketlerin korunmasını ve yarım yanıtın sonraki isteğe eklenmemesini denetle.
 - [ ] Sol menüyü sürükle, kapat, karşılama ekranında ilk mesajı gönder. Arka plansız şerit ve başlık sola yerleşmeli.
 
 - [ ] Gemma 4 E2B Q5_K_M ile Otomatik seçimi dene. Birkaç Türkçe mesaj gönder. Şablonu elle Gemma 4 yapıp modeli yeniden yükle. Ayar korunmalı ve diğer modele uygulanmamalı.
@@ -38,9 +51,14 @@ GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini a�
 - [ ] Performans panelinden 2.048 ve 4.096 tokenı sırayla dene. Yeniden yüklemede sohbet ve CPU ayarı korunmalı. GPU seçeneğini hem Adreno cihazında hem sürücüye erişilemeyen bir cihazda kontrol et.
 - [ ] Uzun yanıt akışı sırasında yukarı kaydırıp oku. Son mesaja dönüş okunu ve 1,3 kat yazı boyutunda karşılama animasyonunu denetle.
 
+- [ ] 0.4.1 ile kayıt oluştur. JSON dosyasını dışa aktar. 0.5 APK’sını kaldırmadan yükle. Kayıtlı model, sohbet ve ayarlar kalsın. Aynı yedek ikinci kez içe aktarıldığında yeni kayıt oluşmasın.
+- [ ] İki modelde farklı sistem talimatları ve düzeyler seç. Uygulamayı ve modelleri yeniden aç. Boş sistem talimatı ve varsayılanı geri getirmeyi ayrı dene.
+- [ ] Görevlerde hatalı model çıktısını, elle düzeltmeyi, çift dokunuşu, vazgeçmeyi ve izin reddini dene. Öneriyle onay arasında takvime başka bir etkinlik ekle. Çakışma gösterilmeli.
+- [ ] Alarm ve sayaç isteklerini uyumlu uygulama varken ve yokken dene. Hatırlatmayı planla, iptal et ve ayrı bir hatırlatmanın ekran kilidinde ulaşmasını kontrol et.
+
 ## Arayüz kontrolü
 
-TemporaryTest, Robolectric ile Android 14 üzerinde uygulamayı açar. Geçici sohbet düğmesinin sağ üstte olmasını ve taslak davranışını denetler. Yalnızca boş test ekranlarının çıktıları app/build/ui-checks içinde tutulur. İlk çalışmada Android test ortamının bağımlılıkları indirilir.
+TemporaryTest, Robolectric ile Android 14 üzerinde uygulamayı açar. Geçici sohbet düğmesinin sağ üstte olmasını ve taslak davranışını denetler. Görev formu ve Android aktarım istekleri de test edilir. ProfileSheetTest sistem talimatını ve düzeyi değiştirip kaydeder. Yalnızca boş test ekranlarının çıktıları app/build/ui-checks içinde tutulur. İlk çalışmada Android test ortamının bağımlılıkları indirilir.
 
 ## Canlı testler
 
@@ -50,7 +68,7 @@ Standart testler model indirmez. GitHub Actions'ta APK paketlendikten sonra herk
 - `KIVRIM_RESUME_OK` küçük bir GGUF aktarımı kesildi, kaydedilen bayttan sürdü ve yayıncının SHA-256 değeri eşleşti.
 - `KIVRIM_JNI_OK` Linux üzerinde aynı JNI köprüsü ile model yüklendi, şablon hazırlandı, çıktı üretildi ve bağlam kapatıldı. Yanıtın kalitesi veya Android cihaz hızı ölçülmez.
 
-Aynı commit mesajına `[resume-test]` ile birlikte `[gemma-test]` eklemek 3,62 GB ek indirme başlatır. Bu yalnızca test çalışmasında gerçekleşir. `KIVRIM_GEMMA_FILE` tam dosya ve yayıncı özeti kontrolünü, `KIVRIM_GEMMA_OK` ise Gemma 4 E2B Turkish Legal QA v4 Q5_K_M ile ilk üretim, takip isteğinin hazırlanması ve elle seçilen Gemma 4 düşünme başlangıcını doğrular. Yanıt içeriği loglanmaz.
+Aynı commit mesajına `[resume-test]` ile birlikte `[gemma-test]` eklemek 3,62 GB ek indirme başlatır. Bu yalnızca test çalışmasında gerçekleşir. `KIVRIM_GEMMA_FILE` tam dosya ve yayıncı özeti kontrolünü, `KIVRIM_GEMMA_OK` ise Gemma 4 E2B Turkish Legal QA v4 Q5_K_M ile ilk üretim, takip isteğinin hazırlanması ve elle seçilen Gemma 4 düşünme başlangıcını doğrular. `KIVRIM_PROFILE_OK` varsayılan talimatın girdi uzunluğunu değiştirdiğini, düşünme kapanışının motora verildiğini ve sonraki tokenın okunabildiğini doğrular. Yanıt içeriği loglanmaz.
 
 İndirme deneyi geçici dosyayı siler. Model ağırlıkları depoya ve APK’ya konmaz.
 
