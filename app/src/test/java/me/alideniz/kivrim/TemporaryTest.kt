@@ -1,5 +1,7 @@
 package me.alideniz.kivrim
 
+import android.app.Application
+import androidx.work.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.*
@@ -13,8 +15,14 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
+// Robolectric does not run AndroidX Startup's manifest provider here.
+// Let the same WorkManager.getInstance(context) initialize on first access.
+class UiTestApp : Application(), Configuration.Provider {
+    override val workManagerConfiguration=Configuration.Builder().build()
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk=[34],qualifiers="w384dp-h824dp-xxhdpi")
+@Config(application=UiTestApp::class,sdk=[34],qualifiers="w384dp-h824dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TemporaryTest {
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
