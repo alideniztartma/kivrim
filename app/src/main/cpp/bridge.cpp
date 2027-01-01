@@ -67,7 +67,8 @@ static std::unique_ptr<Session> createSession(const std::string &path, int threa
     // Explicit empty list for CPU, even after a driver was probed earlier.
     mp.devices=s->devices;
     mp.n_gpu_layers=gpu ? 8 : 0;
-    mp.use_mmap=true;
+    // The pinned llama.cpp has no use_mmap field. Its default load_mode (AUTO)
+    // maps the file unless the selected device cannot use a mapping.
     s->model=llama_model_load_from_file(path.c_str(),mp);
     if (!s->model) throw std::runtime_error("model");
     s->formatter.init(s->model);
