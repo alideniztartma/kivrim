@@ -4,6 +4,19 @@
 #ifdef KIVRIM_OPENCL
 ggml_backend_dev_t kivrim_gpu();
 #endif
+#ifdef KIVRIM_HEXAGON
+#include <ggml-hexagon.h>
+static ggml_backend_dev_t kivrim_htp() {
+    static auto device=[]() -> ggml_backend_dev_t {
+        auto reg=ggml_backend_hexagon_reg();
+        if (!reg || !ggml_backend_reg_dev_count(reg)) return nullptr;
+        auto dev=ggml_backend_reg_dev_get(reg,0);
+        if (dev) ggml_backend_register(reg);
+        return dev;
+    }();
+    return device;
+}
+#endif
 #include <algorithm>
 #include <memory>
 #include <mutex>
@@ -17,7 +30,9 @@ using Tokens = std::vector<llama_token>;
 
 
 struct Session {
-    ggml_backend_dev_t devices[2]{};
+    ggml_backend_dev_t devices[3]{};
+    bool gpu=false, npu=false;
+    std::vector<float> split;
     int context=4096, batch=256;
     llama_model *model = nullptr;
     llama_context *ctx = nullptr;
@@ -58,15 +73,25 @@ void fail(JNIEnv *env, const char *msg) {
 }
 #define ENTRY(name) Java_me_alideniz_kivrim_Native_##name
 static std::unique_ptr<Session> createSession(const std::string &path, int threads, int context,
-                                               ggml_backend_dev_t gpu) {
+                                               ggml_backend_dev_t gpu, ggml_backend_dev_t npu=nullptr) {
     auto s = std::make_unique<Session>();
-    s->devices[0]=gpu;
+    s->gpu=gpu!=nullptr;
+    s->npu=npu!=nullptr;
+    s->devices[0]=npu ? npu : gpu;
+    if (npu) s->devices[1]=gpu;
     s->context=context;
     s->batch=context<=2048 ? 128 : 256;
     auto mp = llama_model_default_params();
     // Explicit empty list for CPU, even after a driver was probed earlier.
     mp.devices=s->devices;
-    mp.n_gpu_layers=gpu ? 8 : 0;
+    mp.n_gpu_layers=npu ? (gpu ? 16 : 8) : (gpu ? 8 : 0);
+    if (gpu && npu) {
+        s->split.resize(llama_max_devices(),0.0f);
+        if (s->split.size()<2) throw std::runtime_error("devices");
+        s->split[0]=s->split[1]=1.0f;
+        mp.split_mode=LLAMA_SPLIT_MODE_LAYER;
+        mp.tensor_split=s->split.data();
+    }
     // The pinned llama.cpp has no use_mmap field. Its default load_mode (AUTO)
     // maps the file unless the selected device cannot use a mapping.
     s->model=llama_model_load_from_file(path.c_str(),mp);
@@ -76,7 +101,7 @@ static std::unique_ptr<Session> createSession(const std::string &path, int threa
     cp.n_ctx=context;
     cp.n_batch=cp.n_ubatch=s->batch;
     cp.n_threads=cp.n_threads_batch=std::clamp(threads,1,8);
-    cp.offload_kqv=cp.op_offload=gpu!=nullptr;
+    cp.offload_kqv=cp.op_offload=s->gpu || s->npu;
     s->ctx=llama_init_from_model(s->model,cp);
     if (!s->ctx || !llama_get_memory(s->ctx) || llama_n_ctx(s->ctx)<uint32_t(context))
         throw std::runtime_error("memory");
@@ -85,28 +110,44 @@ static std::unique_ptr<Session> createSession(const std::string &path, int threa
 }
 
 extern "C" JNIEXPORT jlong JNICALL ENTRY(open)(JNIEnv *e, jobject, jbyteArray path, jint threads,
-                                                jint context, jboolean tryGpu) {
+                                                jint context, jboolean tryGpu, jboolean tryNpu) {
     try {
         static std::once_flag once;
         std::call_once(once, []{llama_backend_init();});
         if (context!=2048 && context!=4096 && context!=8192) throw std::runtime_error("context");
         auto file=bytes(e,path);
+        ggml_backend_dev_t gpu=nullptr;
+        ggml_backend_dev_t npu=nullptr;
+#ifdef KIVRIM_HEXAGON
+        if (tryNpu) try { npu=kivrim_htp(); } catch (...) {}
+#else
+        (void)tryNpu;
+#endif
 #ifdef KIVRIM_OPENCL
-        if (tryGpu) {
-            try {
-                if (auto gpu=kivrim_gpu())
-                    return reinterpret_cast<jlong>(createSession(file,threads,context,gpu).release());
-            } catch (const std::exception &) { /* release partial session before CPU retry */ }
-        }
+        if (tryGpu) try { gpu=kivrim_gpu(); } catch (...) {}
 #else
         (void)tryGpu;
 #endif
+        if (npu && gpu) try {
+            return reinterpret_cast<jlong>(createSession(file,threads,context,gpu,npu).release());
+        } catch (const std::exception &) {}
+        if (npu) try {
+            return reinterpret_cast<jlong>(createSession(file,threads,context,nullptr,npu).release());
+        } catch (const std::exception &) {}
+        if (gpu) try {
+            return reinterpret_cast<jlong>(createSession(file,threads,context,gpu).release());
+        } catch (const std::exception &) {}
         return reinterpret_cast<jlong>(createSession(file,threads,context,nullptr).release());
     } catch (...) { fail(e,"load"); return 0; }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(gpuActive)(JNIEnv *e,jobject,jlong h) {
-    try { return get(h).devices[0]!=nullptr; }
+    try { return get(h).gpu; }
+    catch (...) { fail(e,"device"); return false; }
+}
+
+extern "C" JNIEXPORT jboolean JNICALL ENTRY(npuActive)(JNIEnv *e,jobject,jlong h) {
+    try { return get(h).npu; }
     catch (...) { fail(e,"device"); return false; }
 }
 
