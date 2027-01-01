@@ -40,3 +40,8 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 - `History.kt` ve `ChatModel.kt` sohbet dosyalarını tek iş parçacığında yönetir. Geçici sohbetleri, düşünme metinlerini ve yarım yanıtları diske yazma. Sohbet silmeyi model silmeyle birleştirme.
 - `chat_format.h` Jinja yorumlayıcısını ve alternatif biçimleri içerir. Motor sürümünü değiştirirken CMake kaynaklarını, Jinja API’sini ve Gemma 4 biçimini birlikte denetle. Gemma 4 ile daha eski Gemma şablonlarını ayır.
 - Üç standart canlı işarete ek olarak isteğe bağlı Gemma 4 kontrolü var. Çalıştırma koşulları ve ağ maliyeti docs/KURULUM.md içinde.
+
+## 0.4 ile değişenler
+
+- Sabitlenen llama.cpp sürümünde `llama_model_params.use_mmap` alanı yok. Bu ayar iki kez eklenip derlemeyi bozdu. Varsayılan `load_mode` zaten bellek eşlemeyi seçer, geri ekleme. Motor alanı kullanmadan önce sabitlenen sürümün `llama.h` dosyasına bak.
+- Yazı tipi aileleri `Type.kt` içinde. Yeni başlıkta `KivrimTitle`, kodda `KivrimMono` kullan. tests/test_fonts.py Türkçe harfleri denetler.
