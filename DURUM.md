@@ -1,5 +1,18 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.2.0-dev
+
+[9688913](https://github.com/alideniztartma/kivrim/commit/96889131f52d6735ae647606c6ee9c7aad6621fa) için [Actions çalışmasında](https://github.com/alideniztartma/kivrim/actions/runs/53099898852) Android birim testleri ve APK derlemesi geçti. [Deneme APK arşivi](https://github.com/alideniztartma/kivrim/actions/runs/53099898852/artifacts/18386082216) geçicidir.
+
+- Dosya 33.929.244 bayt. APK SHA-256 değeri `9a60580b6b345b15505d518550c0693370c43b362defae0693992da3b36d1422`.
+- Arşiv özeti ve APK bütünlüğü doğrulandı. Paket ARM64 motoru, yedi JNI metodu, bildirim ve dataSync izinleri içeriyor. Model ağırlığı veya mikrofon izni yok.
+- **Güncelleme.** Önceki 0.1.0 test APK'sıyla sertifikalar farklı. Eski uygulamayı kaldırmak içindeki kopyaları siler. İlk dosyayı koru. Devam eden sürümler için proje sahibinin yönettiği sabit imzalama anahtarı planlanmalı. Özel anahtarı depoya koyma.
+- **Modeller.** 0.1.1 ile eklenen Hugging Face ve yerel dosya akışı 0.2'de çoklu kütüphaneye taşındı. Aynı anda tek model açık. Sohbetten bağımsız arka plan indirmesi, koşullu devam ve indirme iptali eklendi. Etkin model değişince açık sohbet korunur.
+- **Sohbet.** Otomatik, Düşün ve Hızlı seçenekleri, ayrı düşünme görünümü ve cevabı yazan modelin adı eklendi. Karşılama simgesinde arka plan yok. Android uygulama simgesi yeşil.
+- **Yerel testler.** Önbellek için 8.192 geçiş, iki sentetik kıyaslama testi ve takvim veri kontrolleri geçti. Takvim komutlarını henüz uygulama yürütmüyor.
+- **Canlı testler.** Aynı çalışmada KIVRIM_HUB_OK, KIVRIM_RESUME_OK ve KIVRIM_JNI_OK kayıtları görüldü. Qwen2.5 1.5B Instruct Q4_K_M için dosya başlığı doğrulandı. SmolLM2 135M Instruct Q4_K_M aktarımı 1.007.480 baytta kesildi, aynı noktadan devam edip 105.454.144 bayta ulaştı. Yayıncı özeti eşleşti. Linux JNI köprüsü bu modeli yükledi, 17 tokenlık girdiden 72 baytlık boş olmayan çıktı üretti ve kapandı. Test anlamsal doğruluğu ölçmüyor.
+- **Bekleyen testler.** Fiziksel cihazda Android arka plan kısıtları, bildirim reddi, gerçek model geçişi, uzun çıktı kaydırma ve PocketPal karşılaştırması.
+
 ## Başlangıç sürümü 0.1.0-dev
 
 - [x] Kotlin ve Jetpack Compose, koyu nane yeşili arayüz, model paneli ve kısa etkileşim animasyonları.

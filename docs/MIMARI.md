@@ -7,7 +7,7 @@
 ## Veri yolu
 
 1. MainActivity ve Compose bileşenleri ChatModel durumunu izler. Sohbet devam ederken model değişimi kilitlenir.
-2. Android dosya seçicisiyle gelen URI, uygulamanın noBackupFilesDir alanına geçici olarak kopyalanır. Dosya imzası ve boyut kontrolü yapılır. Yerel motor açılırsa dosya yeniden adlandırılır. Tek model tutulur. Başlık kontrolü dosyanın güvenilirliğini kanıtlamaz.
+2. Android dosya seçicisiyle gelen URI, uygulamanın noBackupFilesDir alanına geçici olarak kopyalanır. Dosya imzası ve boyut kontrolü yapılır. Yerel motor açılırsa dosya yeniden adlandırılır. Model kütüphanesinde birden fazla dosya tutulur. Bellekte tek motor çalışır. Başlık kontrolü dosyanın güvenilirliğini kanıtlamaz.
 3. Conversation.kt en fazla altı tamamlanmış soru ve yanıt çiftini seçer. Yarım kalan yanıt sonraki isteme eklenmez. Kod modu sadece ilgili isteğe kod biçimi talimatı ekler.
 4. Engine.kt tek görev kuyruğunda JNI'yi çağırır. C++ önce modelin gömülü sohbet şablonunu uygular. Bağlam taşarsa en eski çiftleri çıkartır. Tek istek de sığmazsa kısa istek ister.
 5. Önceki token dizisinin ortak başlangıcı korunur. Sonraki kısım kırpılamıyorsa bellek sıfırlanır. İptal, girişte en fazla bir parti ve çıkışta bir token sonrasında kontrol edilir. Model açılışındaki tek yerel çağrı kesilemez.
@@ -15,7 +15,24 @@
 
 ## Bilinen sınırlar
 
-- CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 1.536 çıkış tokenı. Açgözlü seçim kullanılır. Varsayılanlar ölçümden sonra değişebilir.
+- CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 2.560 çıkış tokenı. Açgözlü seçim kullanılır. Varsayılanlar ölçümden sonra değişebilir.
 - Her modelin sohbet şablonu, düşünme etiketi ve özel token davranışı aynı değildir. Büyük modeller bellek baskısı yaratabilir. GPU ve NPU yolları eklenmedi.
 - Tüm yanıtı yeniden biçimlendirme uzun kodda maliyet oluşturabilir. Profil çıkarmadan karmaşık önbellek ekleme.
 - Kalıcı konuşma veritabanı yok. Yeni sohbet düğmesi modelin bağlamını ve önceki giriş dizisini sıfırlar. Bu işlem fiziksel belleğin her kopyasını silme garantisi vermez.
+
+## Model kütüphanesi
+
+ModelStore, gelişigüzel dış dosya yolları kullanmaz. Uzak kimlik repo, kesin revizyon ve dosya yolundan hesaplanır. Yerel içe aktarmaya yeni bir UUID atanır. Önce geçici dosyaya yazılır, boyut ve GGUF başlığı denetlenir. Yayıncı sağladıysa SHA-256 kontrol edilir. Aynı dizinde yeniden adlandırılan .gguf dosyaları listelenir. Kullanıcının seçtiği son model yeniden açılışa kadar saklanır. Motor yüklenemezse önceki etkin modeli tekrar açma denenir.
+
+İlk sürümden kalan current.gguf ve model.txt aynı uygulama veri alanı varsa taşınır. Kaldırılmış uygulamanın verileri geri getirilemez. Ayrı bir test imzası bu geçişi etkileyebilir.
+
+## Aktarım ömrü
+
+- Kullanıcı Hugging Face üzerinde arama başlatır, depo ve dosyayı seçer. Oturum içeriği istek gövdesine eklenmez. Model önerileri yerel bir listedir.
+- İndirmeyi AndroidX WorkManager üstlenir. Her uzak model revizyonu için tek görev tutulur. Ağ koşulu sağlandığında dataSync türüyle ön planda çalışan görev bildirim oluşturur. Bir seferde bir aktarım diske yazar. Sohbet, farklı bir iş parçacığında çalışır.
+- Bir kesintiden sonra kalan dosyanın SHA-256 özeti mevcut parçayla yeniden hesaplanır. HTTP 206 aralığı doğru yerde başlamalıdır. Sunucu tüm dosyayı gönderirse kopya yenilenir. Kullanıcı iptalinde WorkManager görevi sonlandırır. Uygulama gözlemcisi iptal edilmiş parçaları temizler.
+- Android sistem kota ve izinlerini dikkate al. Uygulamanın zorla durdurulması veya ağ koşulunun değişmesi aktarımı etkileyebilir. Bildirim izni model dosyasını kullanmak için gerekli değildir.
+
+## Yanıt biçimi
+
+Motor şablonun eklediği açılış etiketini ve özel token olarak gönderilen düşünme sınırlarını tanır. Thinking.kt parçalı gelen etiketleri ayırır. Markdown kod örnekleri korunur. Kapanmamış düşünme bölümleri veya iptal edilen yanıtlar sonraki bağlama girmez. Hızlı ve Düşün komutları modelin desteklediği ölçüde etkili olur.

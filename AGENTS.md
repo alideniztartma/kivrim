@@ -26,3 +26,11 @@ gradle --no-daemon testDebugUnitTest assembleDebug
 ```
 
 Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test verisi kontrolü, modelin 30 görevi geçtiği anlamına gelmez.
+
+## 0.2 ile değişenler
+
+- ModelStore.kt, uygulama alanında birden çok modeli ve son seçimi tutar. Eski tek dosyalı kaydı aynı kurulumda taşır. Yerel dosya yollarını uzak dosya adlarından türetme.
+- ModelDownload.kt içindeki WorkManager görevleri, sohbet ve JNI kuyruğundan bağımsızdır. Hub.kt içindeki yayıncı özeti, revizyon ve Content-Range kontrolünü koru. İptal, kesinti, yeniden deneme ve temizliği ayrı sınamaya devam et.
+- Thinking.kt çıktıyı ayrıştırır. Otomatik modda ek komut gönderme. Düşünme alanını sonraki sohbet bağlamına veya kopyalanan koda katma. Ham etiketleri Markdown örneklerinin içinde koru.
+- Karşılama ve menü arka plansız ribbon.xml kullanır. Telefon simgesinin yeşil arka planı bağımsızdır.
+- Canlı ağ ve JNI testleri isteğe bağlıdır. Başarılı Actions sonucu yanında günlükteki üç test işaretini ayrıca doğrula. Ayrıntılar docs/KURULUM.md içinde.

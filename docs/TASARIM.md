@@ -10,11 +10,13 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Başlık | Model adı, yükleme ve çalışma durumu |
 | Mesajlar | Kullanıcı balonu sağda, asistan açık zeminsiz solda |
 | Alt alan | Kod modu, büyüyen giriş, gönder veya durdur |
-| Model ayarları | Aşağıdan açılan panel |
+| Sol menü | Yandan açılan ve sürüklenebilen gezinme çekmecesi |
+| Model adı | Cihazım ve Hugging Face sekmeleri |
+| Yanıt modu | Otomatik, Düşün ve Hızlı |
 
 ## Hareket
 
-- Logo ilk girişte hafif dönerek ve büyüyerek yerleşir. Sürekli döngü yok.
+- Karşılama ortada, arka plansız nane yeşili şeritle başlar. İlk mesajda simge ve başlık 380 ms içinde sol üste gider, yeni sohbette merkeze döner. Ana ekrandaki Android simgesinin zemini yeşildir. Sürekli döngü yok.
 - Durum geçişleri, mesaj girişi, kod modu rengi ve klavyeye uyumlu yazı alanı kısa tutulur. Üretimde her sözcüğü ayrıca canlandırma.
 - Yeni durum gelince önceki animasyonun bitmesini bekletme. Kullanıcı geçmişe kaydırdıysa onu aşağı çekme.
 - Fiziksel cihazda Android animasyon ölçeği 0 ve 1, büyük yazı, ekran döndürme, TalkBack, uzun kod satırları ve açık klavye test edilecek.

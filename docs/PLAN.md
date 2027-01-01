@@ -2,7 +2,11 @@
 
 ## İlk hedef • Yerel sohbet ve kod
 
-- [x] Kaynak iskeleti, tek GGUF modeli, kod modu, akış ve iptal yolları.
+- [x] Hugging Face arama, cihazdan içe aktarma, birden fazla kayıtlı model ve tek etkin motor.
+- [x] Aktarım bildirimleri ve arka planda indirme kodu, koşullu kaldığı yerden sürdürme.
+- [x] Düşünme modu ve etiketli yanıtların ayrı görünümü.
+- [ ] Gerçek telefonda arka plan ve ekran kilidi, bildirim reddi, ağ kesintisi, model geçişi ve düşünme akışı.
+- [x] Kaynak iskeleti, tek etkin GGUF modeli, kod modu, akış ve iptal yolları.
 - [x] Karşılaştırma aracı, sentetik testler ve ölçüm şablonu.
 - [ ] Android derlemesinin ardından fiziksel cihazda GGUF yükle, uçak modunda kod üret ve kopyala.
 - [ ] PocketPal karşılaştırması yap. Özellikle uzun kod, ikinci soru, pil ve bellek kullanımına bak.
@@ -10,7 +14,7 @@
 
 ## Sonraki aşamalar
 
-1. Sohbetin kullanıcı tercihiyle yerel saklanması, geçmişi temizleme ve model kataloğu. Bellekte tek model tut.
+1. Sohbetin kullanıcı tercihiyle yerel saklanması, geçmişi temizleme ve kullanıcı tarafından seçilen model tercihleri. Bellekte tek model tut.
 2. Görev aracı olarak ilk takvim önerisi. Model konuyu ve süreyi çıkarsın. Kotlin gerçek meşgul aralıklarından boşluk hesaplasın. İzin yoksa boşluk uydurma. Düzenlenebilir kartı göster. Kullanıcı eklemeye dokunursa son kontrolü yapıp Android Takvim ekranına aktar. Kayıt doğrulanmadan “eklendi” deme.
 3. Onaylı rutinler. Sabah özeti, çalışma saati önerisi ve erteleme. Kesin saat gerekmeyen işleri WorkManager ile planla. Zamanı geçmiş önerileri yeniden hesapla.
 4. Görülebilen ve silinebilen tercihler, seçili PDF’lerden kaynaklı cevaplar, çevrimdışı ses. Her yetenek ayrı kapatılabilsin.
