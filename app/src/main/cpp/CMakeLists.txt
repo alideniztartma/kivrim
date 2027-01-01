@@ -12,4 +12,11 @@ FetchContent_Declare(llama_src
     URL https://codeload.github.com/ggml-org/llama.cpp/tar.gz/7d9b57b782f3a37bbbae382aa725c459ff0b5705)
 FetchContent_MakeAvailable(llama_src)
 add_library(kivrim SHARED bridge.cpp)
-target_link_libraries(kivrim PRIVATE llama android log)
+target_link_libraries(kivrim PRIVATE llama)
+if(ANDROID)
+    target_link_libraries(kivrim PRIVATE android log)
+else()
+    # Linux JVM integration test only. The production APK still targets arm64-v8a.
+    find_package(JNI REQUIRED)
+    target_include_directories(kivrim PRIVATE ${JNI_INCLUDE_DIRS})
+endif()

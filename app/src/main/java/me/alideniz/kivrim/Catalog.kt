@@ -18,7 +18,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-private val starters=listOf("Qwen/Qwen3-1.7B-GGUF","Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+private val starters=listOf("Qwen/Qwen3-1.7B-GGUF","unsloth/SmolLM2-135M-Instruct-GGUF","Qwen/Qwen2.5-1.5B-Instruct-GGUF",
     "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF","Qwen/Qwen2.5-0.5B-Instruct-GGUF")
 
 @OptIn(ExperimentalMaterial3Api::class)

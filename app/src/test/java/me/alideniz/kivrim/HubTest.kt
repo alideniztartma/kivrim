@@ -48,6 +48,42 @@ class HubTest {
             assertTrue(file.size>0)
             assertEquals("GGUF",Hub.probe(file))
             println("KIVRIM_HUB_OK ${file.name} ${file.size}")
+            if(System.getenv("KIVRIM_RESUME_CHECK")=="1") {
+                val test=Hub.files("unsloth/SmolLM2-135M-Instruct-GGUF").first { it.name.contains("q4_k_m",true) }
+                require(test.size in 1_000_001..150_000_000L && test.digest!=null)
+                val tmp=File.createTempFile("kivrim-hub",".part")
+                try {
+                    class Interrupted : java.io.IOException()
+                    try {
+                        Hub.download(test,tmp) { bytes,_ -> if(bytes>=1_000_000) throw Interrupted() }
+                        fail("The synthetic interruption should stop the first request")
+                    } catch(_:Interrupted) { }
+                    val partial=tmp.length()
+                    assertTrue(partial in 1_000_000L until test.size)
+                    var from=-1L
+                    Hub.download(test,tmp) { bytes,_ -> if(from<0) from=bytes }
+                    assertEquals(partial,from)
+                    assertEquals(test.size,tmp.length())
+                    println("KIVRIM_RESUME_OK ${test.name} offset=$from bytes=${test.size}")
+                    if(System.getenv("KIVRIM_JNI_CHECK")=="1") {
+                        val h=Native.open(tmp.absolutePath.encodeToByteArray(),2)
+                        try {
+                            val n=Native.prepare(h,arrayOf("What is 2 + 2?".encodeToByteArray()))
+                            assertTrue(n>0)
+                            Native.thinkingPrefix(h)
+                            while(Native.prefill(h)) { }
+                            val answer=java.io.ByteArrayOutputStream()
+                            for(i in 1..24) {
+                                val piece=Native.next(h) ?: break
+                                answer.write(piece)
+                            }
+                            assertTrue(answer.toString("UTF-8").isNotBlank())
+                            Native.reset(h)
+                            println("KIVRIM_JNI_OK promptTokens=$n outputBytes=${answer.size()}")
+                        } finally { Native.close(h) }
+                    }
+                } finally { tmp.delete() }
+            }
         }
     }
 }

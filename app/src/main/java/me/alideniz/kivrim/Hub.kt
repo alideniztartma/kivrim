@@ -65,6 +65,7 @@ object Hub {
                         200,206 -> use(r)
                         401,403 -> throw HubError("Bu model erişim izni istiyor. Herkese açık bir model seç.")
                         404 -> throw HubError("Model ya da dosya bulunamadı.")
+                        in 500..599 -> throw IOException("Hugging Face geçici sunucu hatası")
                         429 -> throw HubError("Hugging Face istek sınırına ulaşıldı. Biraz sonra tekrar dene.")
                         else -> throw HubError("Hugging Face yanıtı ${r.code}. Tekrar dene.")
                     }

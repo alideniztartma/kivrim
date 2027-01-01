@@ -56,7 +56,7 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
                     .filterNot { prefs.getBoolean("dismissed-"+it.id,false) }
                     .map { it.transfer() }
                     .sortedBy { it.error!=null }
-                tasks.value=updates
+                tasks.value=updates.sortedByDescending { it.status=="İndiriliyor" }
                 val snapshot=withContext(Dispatchers.IO) {
                     jobs.filter { it.state==WorkInfo.State.CANCELLED }.forEach { store.partial(it.id).delete() }
                     store.list()
@@ -82,9 +82,9 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
             activate(id)
             return
         }
+        tasks.value.filter { it.key==id && it.error!=null }.forEach { dismiss(it) }
         if(data.value.stage==Stage.EMPTY && installed.value.isEmpty() &&
             tasks.value.none { it.error==null }) prefs.edit().putString("first",id).apply()
-        tasks.value.filter { it.key==id && it.error!=null }.forEach { dismiss(it) }
         try { ModelDownload.enqueue(app,file) }
         catch(e:Exception) { data.update { it.copy(error="İndirme başlatılamadı.") } }
     }

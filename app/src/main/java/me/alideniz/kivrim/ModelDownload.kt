@@ -31,7 +31,7 @@ fun WorkInfo.transfer():Transfer {
         when {
             state==WorkInfo.State.FAILED -> "Başarısız"
             state==WorkInfo.State.RUNNING && progress.getBoolean("active",false) -> "İndiriliyor"
-            runAttemptCount>0 -> "Yeniden denenecek"
+            state==WorkInfo.State.ENQUEUED && runAttemptCount>0 -> "Yeniden denenecek"
             else -> "Sırada"
         }, outputData.getString("error"))
 }
@@ -50,7 +50,7 @@ class ModelDownload(private val app:Context,params:WorkerParameters):CoroutineWo
         }
     }
 
-    private val notifications=app.getSystemService(NotificationManager::class.java)
+    private val notifications=app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val notificationId=(id.hashCode() and Int.MAX_VALUE).coerceAtLeast(1)
     private fun notification(name:String,n:Long,total:Long,waiting:Boolean=false):ForegroundInfo {
         val open=PendingIntent.getActivity(app,0,Intent(app,MainActivity::class.java)

@@ -114,17 +114,18 @@ private fun Conversation(vm: ChatModel) {
                     Text("Kıvrım",Modifier.weight(1f).padding(start=12.dp),fontWeight=FontWeight.Bold,fontSize=23.sp)
                     IconButton(onClick={closeDrawer()},modifier=Modifier.semantics {contentDescription="Menüyü kapat"}) { Text("×",fontSize=24.sp) }
                 }
-                NavigationDrawerItem(label={Text("Yeni sohbet")},selected=false,onClick={
-                    if(ready) { vm.clear(); draft="" }
+                if(!waiting && !writing) NavigationDrawerItem(label={Text("Yeni sohbet")},selected=false,onClick={
+                    if(ready) vm.clear()
+                    draft=""
                     closeDrawer()
                 },icon={Text("＋",fontSize=20.sp)})
                 NavigationDrawerItem(label={Text("Modeller")},selected=false,onClick={
                     closeDrawer()
                     models()
                 },icon={Text("↓",fontSize=21.sp)})
-                NavigationDrawerItem(label={Text("Telefondan GGUF seç")},selected=false,onClick={
+                if(!waiting && !writing) NavigationDrawerItem(label={Text("Telefondan GGUF seç")},selected=false,onClick={
                     closeDrawer()
-                    if(!waiting && !writing) choose()
+                    choose()
                 })
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically) {
                     Text("Kod modu",Modifier.weight(1f))
