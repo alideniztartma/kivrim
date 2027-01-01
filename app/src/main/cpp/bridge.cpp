@@ -16,6 +16,7 @@ struct Session {
     llama_context *ctx = nullptr;
     llama_sampler *sampler = nullptr;
     Tokens cache, prompt;
+    bool thinkPrefix = false;
     ~Session() {
         if (sampler) llama_sampler_free(sampler);
         if (ctx) llama_free(ctx);
@@ -94,6 +95,11 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
             int len = format();
             if (len >= int(buf.size())) { buf.resize(len+1); len = format(); }
             if (len<=0 || len>=int(buf.size())) throw std::runtime_error("template");
+            // Some templates start the thinking block before decoding begins.
+            const std::string formatted(buf.data(),len);
+            auto tail=formatted.find_last_not_of(" \n\t\r");
+            s.thinkPrefix = tail!=std::string::npos && tail>=6 &&
+                formatted.compare(tail-6,7,"<think>")==0;
             s.prompt.resize(context);
             int count = llama_tokenize(vocab,buf.data(),len,s.prompt.data(),context,true,true);
             if (count < 0 || count > context-512) continue;
@@ -107,6 +113,11 @@ extern "C" JNIEXPORT jint JNICALL ENTRY(prepare)(JNIEnv *e,jobject,jlong h,jobje
         fail(e,"length");
     } catch (...) { fail(e,"format"); }
     return 0;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL ENTRY(thinkingPrefix)(JNIEnv *e,jobject,jlong h) {
+    try { return get(h).thinkPrefix; }
+    catch (...) { fail(e,"prefix"); return false; }
 }
 
 extern "C" JNIEXPORT jboolean JNICALL ENTRY(prefill)(JNIEnv *e,jobject,jlong h) {
@@ -127,6 +138,12 @@ extern "C" JNIEXPORT jbyteArray JNICALL ENTRY(next)(JNIEnv *e,jobject,jlong h) {
         if (llama_vocab_is_eog(vocab,token)) return nullptr;
         char out[8192];
         int len=llama_token_to_piece(vocab,token,out,sizeof(out),0,false);
+        if (len==0) {
+            // A few vocabularies mark these delimiters as special tokens.
+            const int n=llama_token_to_piece(vocab,token,out,sizeof(out),0,true);
+            if ((n==7 && std::string(out,n)=="<think>") ||
+                (n==8 && std::string(out,n)=="</think>")) len=n;
+        }
         if (len<0) throw std::runtime_error("piece");
         s.decode(&token,1);
         auto result=e->NewByteArray(len);

@@ -1,12 +1,24 @@
 package me.alideniz.kivrim
 
-data class Turn(val query: String, val code: Boolean, val answer: String = "", val complete: Boolean = false) {
-    fun prompt() = if (!code) query else
-        "Çalışan kod üret. Kodu dil etiketi içeren üç ters tırnaklı bir Markdown bloğuna koy. Gerekirse Türkçe kısa bir açıklama ekle.\n\n$query"
+data class Turn(
+    val query:String, val code:Boolean, val answer:String="", val complete:Boolean=false,
+    val notes:String="", val thinking:Boolean=false, val mode:Thinking=Thinking.AUTO, val model:String=""
+) {
+    fun prompt(withMode:Boolean=true):String {
+        val request=if(code)
+            "Çalışan kod üret. Kodu dil etiketi içeren üç ters tırnaklı bir Markdown bloğuna koy. Gerekirse Türkçe kısa bir açıklama ekle.\n\n$query"
+        else query
+        return if(!withMode || mode==Thinking.AUTO) request else "$request\n${mode.directive}"
+    }
+    fun render(raw:String,done:Boolean):Turn {
+        val parsed=parseReply(raw,!done)
+        return copy(answer=parsed.answer,notes=parsed.notes,thinking=parsed.thinking && !done,
+            complete=done && !parsed.thinking && parsed.answer.isNotBlank())
+    }
 }
 
 fun contextFor(history: List<Turn>, current: Turn): List<String> =
-    history.filter { it.complete }.takeLast(6).flatMap { listOf(it.prompt(), it.answer) } + current.prompt()
+    history.filter { it.complete }.takeLast(6).flatMap { listOf(it.prompt(false), it.answer) } + current.prompt()
 
 data class Block(val text: String, val language: String? = null)
 fun blocks(text: String): List<Block> {

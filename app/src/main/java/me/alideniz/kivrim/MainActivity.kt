@@ -53,6 +53,8 @@ private val scheme = darkColorScheme(primary=Mint,onPrimary=Base,background=Base
 
 class MainActivity : ComponentActivity() {
     private val chat by viewModels<ChatModel>()
+    override fun onStart() { super.onStart(); chat.foreground(true) }
+    override fun onStop() { chat.foreground(false); super.onStop() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -68,11 +70,24 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Conversation(vm: ChatModel) {
     val ui by vm.state.collectAsStateWithLifecycle()
+    val installed by vm.models.collectAsStateWithLifecycle()
+    val transfers by vm.transfers.collectAsStateWithLifecycle()
+    var mode by rememberSaveable(ui.active) { mutableStateOf(Thinking.AUTO) }
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun startDownload(w:Weights) {
+        vm.download(w)
+        if(android.os.Build.VERSION.SDK_INT>=33 &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.load(it) }
     }
     fun choose() = picker.launch(arrayOf("*/*"))
-    var sheet by remember { mutableStateOf(false) }
+    var sheet by rememberSaveable { mutableStateOf(false) }
+    var startHub by rememberSaveable { mutableStateOf(false) }
     var code by rememberSaveable { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     val waiting = ui.stage==Stage.LOADING
@@ -89,7 +104,7 @@ private fun Conversation(vm: ChatModel) {
     val scope=rememberCoroutineScope()
     val focus=LocalFocusManager.current
     fun closeDrawer() { scope.launch { drawer.close() } }
-    fun models() { focus.clearFocus(); sheet=true }
+    fun models(hub:Boolean=false) { focus.clearFocus(); startHub=hub;sheet=true }
     BackHandler(drawer.isOpen) { closeDrawer() }
     ModalNavigationDrawer(drawerState=drawer,gesturesEnabled=!sheet,drawerContent={
         ModalDrawerSheet(drawerContainerColor=Base,modifier=Modifier.fillMaxWidth(0.84f)) {
@@ -105,7 +120,7 @@ private fun Conversation(vm: ChatModel) {
                 },icon={Text("＋",fontSize=20.sp)})
                 NavigationDrawerItem(label={Text("Modeller")},selected=false,onClick={
                     closeDrawer()
-                    if(!waiting && !writing) models()
+                    models()
                 },icon={Text("↓",fontSize=21.sp)})
                 NavigationDrawerItem(label={Text("Telefondan GGUF seç")},selected=false,onClick={
                     closeDrawer()
@@ -133,7 +148,7 @@ private fun Conversation(vm: ChatModel) {
                         androidx.compose.ui.geometry.CornerRadius(3f))
                 }
             }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(enabled=!waiting && !writing) { models() }.padding(6.dp),
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable { models() }.padding(6.dp),
                 horizontalAlignment=Alignment.CenterHorizontally) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).background(if(ready||writing) Mint else Muted,CircleShape))
@@ -155,6 +170,16 @@ private fun Conversation(vm: ChatModel) {
                 modifier=Modifier.semantics { contentDescription="Yeni sohbet" }) { Text("＋",fontSize=26.sp) }
         }
 
+        transfers.firstOrNull()?.let { task ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { models() }.padding(8.dp)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Text(task.name,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f),fontSize=13.sp)
+                    val label=if(task.bytes>0 && task.total>0) "%${task.bytes*100/task.total}" else task.status
+                    Text("  $label  ›",color=Mint,fontSize=13.sp)
+                }
+                if(task.error==null) TransferBar(task)
+            }
+        }
         val active=ui.turns.isNotEmpty()
         val move=animateFloatAsState(if(active) 1f else 0f,
             tween(380,easing=CubicBezierEasing(0.22f,0.85f,0.22f,1f)),label="Karşılama")
@@ -171,8 +196,9 @@ private fun Conversation(vm: ChatModel) {
                             SelectionContainer { Text(t.query,Modifier.padding(16.dp),fontSize=17.sp,lineHeight=24.sp) }
                         }
                         Spacer(Modifier.height(17.dp))
-                        if (ui.turns.size>1) Logo(30.dp)
-                        if(t.answer.isBlank() && writing && i==0) LinearProgressIndicator(Modifier.padding(top=10.dp).width(66.dp))
+                        if (t.model.isNotBlank()) Text(t.model,color=Muted,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        if(t.thinking || t.notes.isNotBlank()) ThoughtSection(t)
+                        if(!t.thinking && t.answer.isBlank() && writing && i==0) LinearProgressIndicator(Modifier.padding(top=10.dp).width(66.dp))
                         if(t.answer.isBlank() && (!writing || i!=0)) Text("Yanıt alınamadı",color=Muted)
                         for (block in remember(t.answer){blocks(t.answer)}) {
                             if(block.language==null) SelectionContainer {
@@ -182,11 +208,15 @@ private fun Conversation(vm: ChatModel) {
                     }
                 }
             }
-            Welcome(ui,code,move.value,{models()},{choose()},{vm.stop()})
+            Welcome(ui,code,move.value,{models(true)},{choose()},{vm.stop()})
         }
-        ui.stats?.let {
-            Text(String.format(Locale("tr","TR"),"İlk token %d ms   ·   %.1f token/sn",it.firstMs,it.rate),
+        if(ready || writing) Row(Modifier.fillMaxWidth().padding(start=5.dp),verticalAlignment=Alignment.CenterVertically) {
+            ModePicker(mode,!writing) {mode=it}
+            Spacer(Modifier.weight(1f))
+            ui.stats?.let {
+            Text(String.format(Locale("tr","TR"),"%d ms  ·  %.1f token/sn",it.firstMs,it.rate),
                 color=Muted,fontSize=12.sp,modifier=Modifier.padding(start=9.dp,bottom=5.dp))
+        }
         }
         ui.error?.let { Text(it,color=Color(0xFFFFC5AB),modifier=Modifier.padding(8.dp)) }
         Row(Modifier.fillMaxWidth().padding(bottom=10.dp).background(Panel,RoundedCornerShape(29.dp))
@@ -210,7 +240,7 @@ private fun Conversation(vm: ChatModel) {
                 when {
                     writing -> vm.stop()
                     !ready -> models()
-                    else -> { vm.send(draft,code); draft="" }
+                    else -> { focus.clearFocus(); vm.send(draft,code,mode); draft="" }
                 }
             },modifier=Modifier.size(48.dp).graphicsLayer { scaleX=shrink.value; scaleY=shrink.value }.semantics { contentDescription=if(writing) "Durdur" else if(ready) "Gönder" else "Model seç" }) {
                 AnimatedContent(writing,transitionSpec={
@@ -220,15 +250,54 @@ private fun Conversation(vm: ChatModel) {
         }
     }
     }
-    if(sheet) Catalog(ui,dismiss={sheet=false},local={sheet=false;choose()},
-        download={sheet=false;vm.load(null,it)},forget={sheet=false;vm.forget()})
+    if(sheet) Catalog(ui,vm,installed,transfers,startHub,dismiss={sheet=false},
+        local={sheet=false;choose()},download={startDownload(it)})
+}
+
+@Composable
+private fun ModePicker(mode:Thinking,enabled:Boolean,select:(Thinking)->Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(enabled=enabled,onClick={expanded=true}) {
+            AnimatedContent(mode,label="Yanıt modu") { Text(it.title+"  ⌄") }
+        }
+        DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+            Text("Yanıt modu",Modifier.padding(horizontal=16.dp,vertical=8.dp),fontWeight=FontWeight.Bold)
+            Thinking.entries.forEach { value ->
+                DropdownMenuItem(text={Text(value.title,color=if(value==mode) Mint else Muted)},
+                    onClick={select(value);expanded=false})
+            }
+            Text("Düşün ve Hızlı, Qwen3 gibi\nuyumlu modellerde çalışır.",fontSize=12.sp,lineHeight=17.sp,
+                color=Muted,modifier=Modifier.padding(horizontal=16.dp,vertical=6.dp))
+        }
+    }
+}
+
+@Composable
+private fun ThoughtSection(t:Turn) {
+    var open by rememberSaveable(t.query) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(vertical=6.dp)) {
+        Row(Modifier.clip(RoundedCornerShape(18.dp)).clickable {open=!open}.padding(vertical=10.dp,horizontal=4.dp),
+            verticalAlignment=Alignment.CenterVertically) {
+            if(t.thinking) CircularProgressIndicator(Modifier.size(15.dp),strokeWidth=2.dp,color=Mint)
+            else Image(painterResource(R.drawable.ribbon),null,Modifier.size(19.dp))
+            Text(if(t.thinking) "Düşünüyor…" else "Düşünme bölümü",
+                color=Mint,fontSize=14.sp,modifier=Modifier.padding(horizontal=8.dp))
+            val rotation=animateFloatAsState(if(open) 90f else 0f,label="Aç")
+            Text("›",color=Muted,modifier=Modifier.graphicsLayer {rotationZ=rotation.value})
+        }
+        AnimatedVisibility(open,enter=fadeIn()+expandVertically(),exit=fadeOut()+shrinkVertically()) {
+            SelectionContainer {
+                Text(t.notes,Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(14.dp)).padding(14.dp),
+                    color=Muted,fontSize=14.sp,lineHeight=22.sp)
+            }
+        }
+    }
 }
 
 @Composable
 private fun Logo(size:Dp) {
-    Box(Modifier.size(size).background(Color(0xFF52DD9E),RoundedCornerShape(30)),contentAlignment=Alignment.Center) {
-        Image(painterResource(R.drawable.mark),null,Modifier.fillMaxWidth(0.79f))
-    }
+    Image(painterResource(R.drawable.ribbon),null,Modifier.size(size))
 }
 
 @Composable
@@ -240,7 +309,7 @@ private fun Welcome(ui:Screen,code:Boolean,phase:Float,models:()->Unit,local:()-
     // move continuously between the visual center and the conversation header.
     Layout(modifier=Modifier.fillMaxSize(),content={
         Box(Modifier.graphicsLayer { scaleX=intro.value;scaleY=intro.value; rotationZ=(intro.value-1f)*32 }) {
-            Logo((76-40*phase).dp)
+            Logo((88-52*phase).dp)
         }
         Text("Merhaba, ben Kıvrım",fontWeight=FontWeight.SemiBold,
             fontSize=(28-11*phase).sp,lineHeight=(34-12*phase).sp,

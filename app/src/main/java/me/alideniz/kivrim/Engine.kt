@@ -10,6 +10,7 @@ internal object Native {
     init { System.loadLibrary("kivrim") }
     external fun open(path: ByteArray, threads: Int): Long
     external fun prepare(handle: Long, messages: Array<ByteArray>): Int
+    external fun thinkingPrefix(handle: Long): Boolean
     external fun prefill(handle: Long): Boolean
     external fun next(handle: Long): ByteArray?
     external fun reset(handle: Long)
@@ -42,8 +43,9 @@ class GgufEngine : Engine {
         val context = currentCoroutineContext()
         val size = Native.prepare(handle, turns.map { it.encodeToByteArray() }.toTypedArray())
         do { context.ensureActive() } while (Native.prefill(handle))
-        val limit = minOf(1536, 4096 - size)
+        val limit = minOf(2560, 4096 - size)
         val buffer = ByteArrayOutputStream()
+        if (Native.thinkingPrefix(handle)) buffer.write("<think>".encodeToByteArray())
         var first = 0L
         var last = 0L
         var count = 0

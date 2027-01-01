@@ -51,10 +51,10 @@ object Hub {
     }
 
     // Blocking I/O is isolated from Compose. Cancel the socket even during a stalled read.
-    private suspend fun <T> read(url: HttpUrl, range: Boolean=false, use: (Response)->T): T =
+    private suspend fun <T> read(url: HttpUrl, range: String?=null, use: (Response)->T): T =
         withContext(Dispatchers.IO) {
-            val request=Request.Builder().url(url).header("User-Agent","Kivrim-Android/0.1.1")
-                .apply { if(range) header("Range","bytes=0-3") }.build()
+            val request=Request.Builder().url(url).header("User-Agent","Kivrim-Android/0.2.0")
+                .apply { if(range!=null) header("Range",range) }.build()
             val call=client.newCall(request)
             val guard=launch(start=CoroutineStart.UNDISPATCHED) {
                 try { awaitCancellation() } finally { call.cancel() }
@@ -111,7 +111,7 @@ object Hub {
         }.sortedWith(compareBy<Weights> { !it.name.contains("q4_k_m",true) }.thenBy { it.size })
     }
 
-    suspend fun probe(file: Weights) = read(file.url(), true) { r ->
+    suspend fun probe(file: Weights) = read(file.url(), "bytes=0-3") { r ->
         val magic=ByteArray(4)
         DataInputStream(r.body!!.byteStream()).readFully(magic)
         magic.decodeToString()
@@ -119,12 +119,13 @@ object Hub {
 
     suspend fun download(file: Weights, tmp: File, report: (Long,Long)->Unit) {
         val ctx=currentCoroutineContext()
-        read(file.url()) { r ->
+        // Resume only a single known immutable revision with a published digest.
+        val start=if (file.digest!=null && tmp.length() in 4L until file.size) tmp.length() else 0L
+        read(file.url(),if(start>0) "bytes=$start-" else null) { r ->
             val body=r.body!!
             val size=if(file.size>0) file.size else body.contentLength()
-            if(r.code!=200 || (size>0 && body.contentLength()>0 && size!=body.contentLength()))
-                throw HubError("Dosya boyutu eşleşmedi. Yeniden seç.")
-            copyChecked(body.byteStream(),tmp,size,file.digest) { count ->
+            val offset=resumeOffset(start,size,r.code,r.header("Content-Range"),body.contentLength())
+            copyChecked(body.byteStream(),tmp,size,file.digest,offset) { count ->
                 ctx.ensureActive()
                 report(count,size)
             }
@@ -132,18 +133,43 @@ object Hub {
     }
 }
 
-fun copyChecked(input: InputStream, tmp: File, size: Long, sha: String?, tick: (Long)->Unit) {
+fun resumeOffset(requested:Long,total:Long,code:Int,range:String?,length:Long):Long {
+    val start=when {
+        code==200 -> 0L
+        code==206 && requested>0 && requested<total &&
+            range=="bytes $requested-${total-1}/$total" -> requested
+        else -> throw HubError("Sunucu geçersiz dosya aralığı döndürdü.")
+    }
+    if (total>0 && length>=0 && length!=total-start) throw HubError("Dosya boyutu eşleşmedi.")
+    return start
+}
+
+fun copyChecked(input: InputStream, tmp: File, size: Long, sha: String?, offset:Long=0, tick: (Long)->Unit) {
     val reserve=128L*1024*1024
-    check(size < tmp.parentFile!!.usableSpace-reserve) { "space" }
+    check(size-tmp.length() < tmp.parentFile!!.usableSpace-reserve) { "space" }
     val digest=sha?.let { MessageDigest.getInstance("SHA-256") }
+    val buf=ByteArray(256*1024)
     val magic=ByteArray(4)
-    DataInputStream(input).readFully(magic)
-    check(magic.decodeToString()=="GGUF") { "gguf" }
-    tmp.outputStream().buffered().use { out ->
-        out.write(magic)
+    if(offset>0) {
+        require(offset==tmp.length() && digest!=null && offset>=4)
+        tmp.inputStream().use { prev ->
+            DataInputStream(prev).readFully(magic)
+            digest.update(magic)
+            while(true) {
+                tick(offset)
+                val n=prev.read(buf)
+                if(n<0) break
+                digest.update(buf,0,n)
+            }
+        }
+    } else {
+        DataInputStream(input).readFully(magic)
         digest?.update(magic)
-        val buf=ByteArray(256*1024)
-        var total=4L
+    }
+    check(magic.decodeToString()=="GGUF") { "gguf" }
+    FileOutputStream(tmp,offset>0).buffered().use { out ->
+        if(offset==0L) out.write(magic)
+        var total=maxOf(4L,offset)
         var checked=0L
         while(true) {
             tick(total)
