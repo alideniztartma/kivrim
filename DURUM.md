@@ -3,7 +3,7 @@
 ## 1 Ocak 2027 • 0.4.0-dev, derleme düzeltmesi ve yazı tipi
 
 - [b5947af](https://github.com/alideniztartma/kivrim/actions/runs/53105757810) derlemesi `bridge.cpp` içindeki `mp.use_mmap` yüzünden durdu. Sabitlenen llama.cpp sürümünde bu alan yok. Aynı satır 31 Aralık'ta da çıkarılmıştı. Yeniden çıkarıldı, varsayılan `load_mode` CPU'da bellek eşlemeyi kullanır.
-- Arayüz Recursive yazı tipine geçti. Ayrıntı docs/TASARIM.md içinde. tests/test_fonts.py beş dosyada da Türkçe harfleri denetler.
+- Arayüz önce Recursive'e, ardından alideniz.me'deki Bricolage Grotesque, Manrope ve DM Mono yazı tiplerine geçti. Ayrıntı docs/TASARIM.md içinde. Aşağıdaki öykünücü denemesi Recursive ile yapıldı. tests/test_fonts.py beş dosyada da Türkçe harfleri denetler.
 - Düzeltme ve yazı tipiyle [8ea034f derlemesi](https://github.com/alideniztartma/kivrim/actions/runs/53107078805) geçti. KIVRIM_HUB_OK, KIVRIM_RESUME_OK ve KIVRIM_JNI_OK görüldü (bağlam 2048, CPU, 38 token girdi, 133 bayt çıktı). APK 40.569.970 bayt. Sonraki commit yalnızca harf aralığını ve ajan notlarını değiştirir.
 - Karşılama, menü, sohbet, kod, modeller, silme penceresi ve 1,3 kat büyük yazı Android 14 öykünücüsünde örnek metinle açıldı, çökme olmadı.
 - Denenmedi: fiziksel telefon, Adreno GPU yolu, Performans paneli ve model açıkken görünen ekranlar.

@@ -19,15 +19,15 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 
 ## Yazı tipi
 
-[Recursive](https://github.com/arrowtype/recursive), SIL OFL 1.1. Lisans metni APK içinde `assets/licenses/Recursive-OFL.txt` olarak taşınır. Başlık, sohbet ve kod aynı aileden gelir. Başlıklarda harflerin uçları kıvrılır, uzun metinde sakinleşir.
+[alideniz.me](https://alideniz.me) ile aynı üç aile kullanılır. Hepsi SIL OFL 1.1, lisans metinleri APK içinde `assets/licenses/` klasöründedir.
 
-| Dosya | Yer | MONO | CASL | wght |
-| --- | --- | --- | --- | --- |
-| kivrim_title | Karşılama, panel ve pencere başlıkları | 0 | 1 | 800 |
-| kivrim_text, _medium, _semibold | Sohbet, menü, düğmeler | 0 | 0.35 | 400, 500, 650 |
-| kivrim_mono | Kod blokları | 1 | 0.35 | 400 |
+| Dosya | Aile | Yer | Değerler |
+| --- | --- | --- | --- |
+| kivrim_title | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) | Karşılama, panel ve pencere başlıkları | wght 700, opsz 28, wdth 100 |
+| kivrim_text, _medium, _semibold | [Manrope](https://github.com/googlefonts/manrope) | Sohbet, menü, düğmeler | wght 450, 550, 680 |
+| kivrim_mono | [DM Mono](https://github.com/googlefonts/dm-mono) | Kod blokları | Regular |
 
-Dosyalar Google Fonts deposundaki değişken sürüm 1.085'ten fontTools ile sabitlendi (slnt 0, CRSV 0.5). Harf çıkarılmadı. Ailede olmayan işaretleri (＋ ◌ ⌄ ↻ ●) ve diğer alfabeleri Android kendi yazı tipiyle çizer. Yeni bir metin stili eklerken `Type.kt` içindeki aileleri kullan.
+Dosyalar Google Fonts deposundan alındı, değişken olanlar fontTools ile sabitlendi, harf çıkarılmadı. DM Mono'da ₺ ve oklar yok. Eksik işaretleri ve diğer alfabeleri Android kendi yazı tipiyle çizer. Yeni bir metin stili eklerken `Type.kt` içindeki aileleri kullan.
 
 ## Hareket
 

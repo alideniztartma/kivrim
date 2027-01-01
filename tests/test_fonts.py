@@ -40,7 +40,7 @@ class FontTest(unittest.TestCase):
         self.assertEqual(5, len(files))
         for path in files:
             with self.subTest(path.name):
-                found = glyphs(path.read_bytes(), "ğĞşŞıIiİçÇöÖüÜâîû₺’“”…")
+                found = glyphs(path.read_bytes(), "ğĞşŞıIiİçÇöÖüÜâîû’“”…")
                 self.assertNotIn(0, found.values())
                 self.assertEqual(4, len({found[c] for c in "ıIiİ"}))
                 self.assertEqual(0, glyphs(path.read_bytes(), "\u4e00")["\u4e00"])

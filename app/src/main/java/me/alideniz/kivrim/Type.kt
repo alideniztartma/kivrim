@@ -7,8 +7,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Static cuts of Recursive. One family covers headings, chat and code, so the
-// three share letter shapes. Axis values are listed in docs/TASARIM.md.
+// The typefaces of alideniz.me: Bricolage Grotesque, Manrope and DM Mono.
+// Static cuts, with their axis values listed in docs/TASARIM.md.
 internal val KivrimText = FontFamily(
     Font(R.font.kivrim_text,FontWeight.Normal),
     Font(R.font.kivrim_text_medium,FontWeight.Medium),
@@ -16,9 +16,9 @@ internal val KivrimText = FontFamily(
 internal val KivrimTitle = FontFamily(Font(R.font.kivrim_title,FontWeight.Bold))
 internal val KivrimMono = FontFamily(Font(R.font.kivrim_mono,FontWeight.Normal))
 
-// Material's tracking is tuned for Roboto. Recursive is already open, so drop it.
+// Material's tracking is tuned for Roboto. Manrope is already open, so drop it.
 private fun TextStyle.text() = copy(fontFamily=KivrimText,letterSpacing=0.sp)
-private fun TextStyle.title() = copy(fontFamily=KivrimTitle,fontWeight=FontWeight.Bold)
+private fun TextStyle.title() = copy(fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,letterSpacing=(-0.3).sp)
 
 // Every style is set, so dialogs, menus and buttons follow without extra work.
 internal val KivrimType = Typography().run {
