@@ -11,20 +11,33 @@ Kıvrım, kendi Android telefonunda GGUF modelleriyle Türkçe sohbet etmeni ve 
 3. İndirme başladığında uygulamayı arka plana alabilirsin. Bildirimlere izin verirsen ilerlemeyi telefonun bildirim alanından izleyebilir veya iptal edebilirsin. Uygulama içinden de **Modeller → Cihazım** ile sıraya ulaşabilirsin. İlk indirme uygulama ön plandayken otomatik açılır.
 4. Üstte model adına dokun. **Cihazım** içindeki başka bir modelde **Kullan** seçeneğiyle mevcut konuşmayı sürdürebilirsin. Yalnız etkin model belleğe alınır. Her cevabın üstünde modelin adı yer alır.
 5. **</>** düğmesi kod modunu açar. Örneğin “Kotlin ile bir listeyi sıralayan bir fonksiyon ve iki test yaz.” Kod bloklarını yatay kaydırıp kopyalayabilirsin. Kıvrım üretilen kodu çalıştırmaz.
-6. **+** yeni sohbet başlatır. Uygulama kopyasını silmek için **Cihazım → Sil** yolunu kullan. Etkin modeli silmek mevcut sohbeti kapatır. Telefondan seçtiğin asıl dosya korunur.
+6. **+** yeni sohbet başlatır. Uygulama kopyasını silmek için **Cihazım → Sil** yolunu kullan. Kayıtlı sohbetler modelden bağımsızdır. Telefondan seçtiğin asıl dosya korunur.
+
+## 0.3 ile sohbetler
+
+- Sol üstteki menüde **Sohbetler** bölümünden bir konuşmayı aç veya çöp kutusuyla sil. Uygulama açılışta boş bir sohbet gösterir. Normal konuşmalar yalnızca bu telefonda, uygulamanın özel alanında saklanır. Uygulamayı kaldırdığında geçmiş de silinir.
+- **Geçici sohbet** seçersen yeni konuşma diske yazılmaz. Çıkmak için **+** ile normal sohbet aç. Geçici konuşmayı kapatırsan geri getiremezsin.
+- **Düzenle** ile önceki soruyu değiştir. **Yeniden oluştur** ile etkin modele aynı soruyu tekrar gönder. Normal sohbette önceki konuşma korunur ve değişiklik ayrı bir kayıtta açılır. Geçici sohbette düzenlenen sorudan sonrası değişir.
+- Yalnızca tamamlanan yanıtlar saklanır. Durdurulan bir yanıtın sorusunu daha sonra yeniden gönderebilirsin. Düşünme bölümleri geçmişe yazılmaz.
+
+## Sohbet şablonu
+
+**Otomatik**, GGUF içindeki Jinja şablonunu kullanır. Eksik veya işlenemeyen bir şablonda Kıvrım modelin mimarisinden ve özel tokenlarından uygun biçimi seçmeye çalışır. Hiçbir eşleşme yoksa düz metin kullanır. Şablon seçimi, temel bir dil modeline sohbet eğitimi kazandırmaz.
+
+Bir model beklenmedik çıktı verirse sol menüden **Sohbet şablonu** seçimini değiştirip **Yeniden oluştur** düğmesine bas. Örneğin Gemma 4 E2B için **Gemma 4** seç. Önceki Gemma sürümleri ayrı bir biçim kullanır. Tercih yalnızca açık modelin kopyası için saklanır. Yanıt tamamlandığında menünün alt kısmında kullanılan biçim görünür.
 
 ## Düşünme modu
 
-Mesaj alanının üstündeki menüden yanıt biçimini seç. **Otomatik** ek komut göndermez. **Düşün** ve **Hızlı** uyumlu Qwen3 modellerine sırasıyla `/think` ve `/no_think` ekler. Komutları desteklemeyen bir modelde Otomatik kullan. Seçim model değiştiğinde sıfırlanır.
+Mesaj alanının üstündeki menüden yanıt biçimini seç. **Otomatik** ek komut göndermez. **Düşün** ve **Hızlı**, destekleyen şablonlarda düşünme ayarını açar veya kapatır. Gerektiğinde ChatML biçiminde `/think` ve `/no_think` kullanılır. Model bu seçenekleri tanımıyorsa Otomatik kullan. Seçim model değiştiğinde sıfırlanır.
 
-Modelin çıktısında `<think>…</think>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
+Modelin çıktısında `<think>…</think>` veya Gemma 4 tarzı `<|channel>thought…<channel|>` varsa bu metin açılıp kapanabilen ayrı bir bölümde gösterilir. Sonraki isteğe yalnız tamamlanan cevaplar ve kullanıcı mesajları eklenir. Uygulama modelin yazmadığı bir düşünme metni üretmez.
 
 ## Sınırlar
 
 - Herkese açık, erişim onayı gerektirmeyen, tek dosyalı GGUF sohbet modellerini seç. Parçalı dosyalar ve görüntü ekleri süzülür. Her mimari veya sohbet şablonu desteklenmeyebilir.
 - Modelin boyutu kadar boş alan ve ek 128 MiB pay gerekir. Bir modelin diske sığması RAM'e sığacağını garanti etmez.
 - İndirmeler mobil veri kullanabilir. Ağ kesilince sistem yeniden dener. Sunucu bayt aralığı destekliyorsa ve yayıncı SHA-256 bilgisi verdiyse yarım dosya doğrulanıp sürdürülür. Kullanıcının iptal ettiği aktarım yeniden başlatılmaz. Android'in pil ve arka plan kısıtları gecikmeye neden olabilir.
-- Konuşmalar oturum belleğindedir. Geçmiş, ajan araçları, takvim, mikrofon ve zamanlanmış rutinler henüz yok.
+- Ajan araçları, takvim, mikrofon ve zamanlanmış rutinler henüz yok.
 - [PocketPal karşılaştırma protokolü](docs/PERFORMANS.md) hazır. Galaxy S25 Ultra hız ölçümü bekliyor.
 
 ## Geliştirme

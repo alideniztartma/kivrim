@@ -15,10 +15,10 @@
 
 ## Bilinen sınırlar
 
-- CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 2.560 çıkış tokenı. Açgözlü seçim kullanılır. Varsayılanlar ölçümden sonra değişebilir.
+- CPU, dört iş parçacığı, 4.096 token bağlam, 256 giriş partisi, en çok 2.560 çıkış tokenı. İlk yanıtta açgözlü seçim, yeniden oluşturmada yeni bir rastgele tohum, top-k 40, top-p 0,92 ve sıcaklık 0,7 kullanılır. Varsayılanlar ölçümden sonra değişebilir.
 - Her modelin sohbet şablonu, düşünme etiketi ve özel token davranışı aynı değildir. Büyük modeller bellek baskısı yaratabilir. GPU ve NPU yolları eklenmedi.
 - Tüm yanıtı yeniden biçimlendirme uzun kodda maliyet oluşturabilir. Profil çıkarmadan karmaşık önbellek ekleme.
-- Kalıcı konuşma veritabanı yok. Yeni sohbet düğmesi modelin bağlamını ve önceki giriş dizisini sıfırlar. Bu işlem fiziksel belleğin her kopyasını silme garantisi vermez.
+- Yeni sohbet düğmesi modelin bağlamını ve önceki giriş dizisini sıfırlar. Bu işlem fiziksel belleğin her kopyasını silme garantisi vermez.
 
 ## Model kütüphanesi
 
@@ -36,3 +36,11 @@ ModelStore, gelişigüzel dış dosya yolları kullanmaz. Uzak kimlik repo, kesi
 ## Yanıt biçimi
 
 Motor şablonun eklediği açılış etiketini ve özel token olarak gönderilen düşünme sınırlarını tanır. Thinking.kt parçalı gelen etiketleri ayırır. Markdown kod örnekleri korunur. Kapanmamış düşünme bölümleri veya iptal edilen yanıtlar sonraki bağlama girmez. Hızlı ve Düşün komutları modelin desteklediği ölçüde etkili olur.
+
+
+## Şablon seçimi ve kayıtlar
+
+- `chat_format.h` model açılışında sabitlenmiş llama.cpp sürümünün Jinja yorumlayıcısı ile şablonu derler. Her isteğin değişkenleri ayrı tutulur. Metin girdisi, rol, BOS, EOS, üretim ve varsa düşünme ayarı verilir. Modelden gelen şablonun içeriğini veya hata metnini kayıtlara yazma.
+- Otomatik modda önce gömülü şablon denenir. Gemma 4 için metin biçimi özel olarak ele alınır. Diğer durumlarda llama.cpp yerleşik şablonları, özel tokenlar ve mimari bilgisi değerlendirilir. Son seçenek düz metindir. Elle seçim gömülü şablonu atlar. Aynı BOS iki kez eklenmez.
+- `History.kt` her sohbeti `noBackupFilesDir/chats` altında ayrı tutar. İlk satır liste bilgileri, ikinci satır soru ve tamamlanan cevap dizisidir. Dosya aynı dizinde geçici ada yazılıp atomik olarak taşınır. Uygulama düzeyinde ek şifreleme yoktur. Liste okunurken mesajlar yüklenmez.
+- Soru başında ve üretim bitince birer kayıt yapılır. Geçici sohbette dosya kimliği verilmez. Normal konuşmada düzenleme ve yeniden üretim yeni kimlik alır. Önceki sorular korunur. Düzenlenen tur ve sonraki turlar yeni bağlama taşınmaz. Cihazda açık model değişse bile kayıtlar kullanılabilir.

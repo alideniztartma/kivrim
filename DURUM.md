@@ -1,5 +1,19 @@
 # Kıvrım • devir notu
 
+## 1 Ocak 2027 • 0.3.0-dev
+
+[2777c2e](https://github.com/alideniztartma/kivrim/commit/2777c2e5e5c7165bc90fea31f3cdeb8cd8e4b3d4) için [Actions derlemesinde](https://github.com/alideniztartma/kivrim/actions/runs/53103334076) Android birim testleri ve assembleDebug geçti. [ARM64 deneme APK arşivi](https://github.com/alideniztartma/kivrim/actions/runs/53103334076/artifacts/18387605802) geçicidir.
+
+- APK 34.983.380 bayt, versionCode 4, me.alideniz.kivrim, API 28 ve üstü. SHA-256 değeri `f0c3a24bed29b36d73fb39260c0f5d5984085e334d373aed6d99288128ca6b04`. Arşiv özeti, APK v2 imzası ve içerik özeti doğrulandı. ARM64 kitaplıkları 16 KiB hizalı. Sekiz JNI işlevi var. Model ağırlıkları yok.
+- Önceki 0.2 deneme APK’sıyla imzalar farklı. Kaldırma öncesinde asıl model dosyasını uygulama dışında koru. Uygulamaya özel modeller ve konuşmalar kaldırmayla silinir. 0.4 öncesinde sabit imzalama yöntemi planla.
+- Gömülü Jinja, özel tokenlara göre otomatik seçim, elle biçim değiştirme ve Gemma 4 düşünme ayracı desteği eklendi. Şablon eksikliği tek başına yüklemeyi engellemez. Her GGUF mimarisi veya özelleştirilmiş şablonun çalışacağı garanti edilmez.
+- Kayıtlı sohbetler, geçici sohbet, silme onayı ve farklı kayıtta düzenleme ve yeniden üretme eklendi. Geçici sohbette eski sürümler saklanmaz.
+- Yerelde AGENTS.md içindeki Python ve C++ komutları geçti. 8.192 önbellek geçişi, iki sentetik değerlendirme testi ve 30 takvim örneğinin veri yapısı kontrol edildi. Android testleri HistoryTest ile dosya kaydını, yarım cevap ve düşünme metninin dışarıda kalmasını, konuşma dallarını ve parçalı Gemma 4 etiketlerini kapsıyor.
+- Ek yerel C++ denemesinde sabitlenmiş Jinja kaynakları, [Gemma 4 E2B şablonu](https://huggingface.co/google/gemma-4-E2B-it/blob/main/chat_template.jinja) ve üç mesajla Otomatik, Düşün ve Hızlı girişleri denetlendi. Sahte model üstverisiyle şablonun eksik, bozuk veya kullanılamaz olduğu durumlarda Gemma 4 ve düz metin yolları sınandı.
+- Canlı çalışmada dört sonuç da geçti. KIVRIM_HUB_OK ile Qwen2.5 1.5B dosya başlığı kontrol edildi. KIVRIM_RESUME_OK ile SmolLM2 Q4_K_M 1.003.268 bayttan 105.454.144 bayta devam etti. KIVRIM_JNI_OK aynı dosyayla Jinja üzerinden 38 token girdi ve 133 bayt çıktı bildirdi.
+- KIVRIM_GEMMA_OK testinde [Gemma4-E2B-Turkish-Legal-QA-v4-Q5_K_M.gguf](https://huggingface.co/sinanelms/Gemma4-E2B-Turkish-Legal-QA-v4-GGUF/tree/cb85edc8066c84d4b0c4120e45a1c43c22201931) indirildi. 3.616.703.552 bayt, yayıncı özeti eşleşti. Otomatik mod Jinja kullandı. 17 tokenlık girdiden 18 karakterlik yanıt alındı. Takip mesajı ve elle seçilen Gemma 4 için düşünme başlangıcı da hazırlandı. Test Linux JNI üzerinde yapıldı. Anlamsal doğruluk, hukuki içerik kalitesi veya telefon performansı ölçülmedi.
+- Sırada fiziksel cihazda GGUF açılışı, uzun konuşma, geçici sohbetten çıkış, düzenleme ve model değiştirme var. Önce docs/KURULUM.md içindeki denemeleri yap.
+
 ## 1 Ocak 2027 • 0.2.0-dev
 
 [9688913](https://github.com/alideniztartma/kivrim/commit/96889131f52d6735ae647606c6ee9c7aad6621fa) için [Actions çalışmasında](https://github.com/alideniztartma/kivrim/actions/runs/53099898852) Android birim testleri ve APK derlemesi geçti. [Deneme APK arşivi](https://github.com/alideniztartma/kivrim/actions/runs/53099898852/artifacts/18386082216) geçicidir.

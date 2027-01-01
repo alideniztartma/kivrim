@@ -11,6 +11,9 @@ Kullanıcının seçtiği ilk konsept, siyaha yakın zemin üzerinde nane yeşil
 | Mesajlar | Kullanıcı balonu sağda, asistan açık zeminsiz solda |
 | Alt alan | Kod modu, büyüyen giriş, gönder veya durdur |
 | Sol menü | Yandan açılan ve sürüklenebilen gezinme çekmecesi |
+| Geçmiş | Sol menüde son kullanılan sohbetler, seçili kayıtta nane vurgusu ve silme onayı |
+| Soru ve yanıt | Balonun altında Düzenle, cevabın altında Yeniden oluştur |
+| Şablon | Model açıkken sol menüde Otomatik ve elle seçim |
 | Model adı | Cihazım ve Hugging Face sekmeleri |
 | Yanıt modu | Otomatik, Düşün ve Hızlı |
 

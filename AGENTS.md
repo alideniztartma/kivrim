@@ -34,3 +34,9 @@ Yerel Android SDK yoksa ilgili commit için Actions sonucunu denetle. Test veris
 - Thinking.kt çıktıyı ayrıştırır. Otomatik modda ek komut gönderme. Düşünme alanını sonraki sohbet bağlamına veya kopyalanan koda katma. Ham etiketleri Markdown örneklerinin içinde koru.
 - Karşılama ve menü arka plansız ribbon.xml kullanır. Telefon simgesinin yeşil arka planı bağımsızdır.
 - Canlı ağ ve JNI testleri isteğe bağlıdır. Başarılı Actions sonucu yanında günlükteki üç test işaretini ayrıca doğrula. Ayrıntılar docs/KURULUM.md içinde.
+
+## 0.3 ile değişenler
+
+- `History.kt` ve `ChatModel.kt` sohbet dosyalarını tek iş parçacığında yönetir. Geçici sohbetleri, düşünme metinlerini ve yarım yanıtları diske yazma. Sohbet silmeyi model silmeyle birleştirme.
+- `chat_format.h` Jinja yorumlayıcısını ve alternatif biçimleri içerir. Motor sürümünü değiştirirken CMake kaynaklarını, Jinja API’sini ve Gemma 4 biçimini birlikte denetle. Gemma 4 ile daha eski Gemma şablonlarını ayır.
+- Üç standart canlı işarete ek olarak isteğe bağlı Gemma 4 kontrolü var. Çalıştırma koşulları ve ağ maliyeti docs/KURULUM.md içinde.

@@ -12,16 +12,16 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 SDK yolunu ANDROID_HOME veya yerel local.properties ile sağla. İlk derleme Gradle bağımlılıklarını ve CMake üzerinden sabitlenmiş llama.cpp kaynağını indirir. Uygulamanın çalışması için sunucu gerekmez. Yerel motor kaynağı için CMake argümanlarına `-DFETCHCONTENT_SOURCE_DIR_LLAMA_SRC=/absolute/path/to/llama.cpp` eklenebilir. Kaynak sürümünü CMakeLists.txt ile eşleştir.
 
-GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini aç. APK test imzası kullanır. 0.1.0 ve 0.2.0 deneme APK’larında test sertifikaları farklıdır. Eski APK kuruluysa kaynak dosyanın uygulama dışında durduğunu kontrol ettikten sonra eski uygulamayı kaldırıp yeni sürümü kur. Güncelleme uyuşmazlığında kaldırma uygulama verilerini siler, orijinal GGUF dosyanı koru.
+GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini aç. APK test imzası kullanır. Her geçici çalışma ortamı farklı bir test sertifikası oluşturabilir. Eski APK kuruluysa kaynak dosyanın uygulama dışında durduğunu kontrol ettikten sonra eski uygulamayı kaldırıp yeni sürümü kur. Güncelleme uyuşmazlığında kaldırma uygulama verilerini siler, orijinal GGUF dosyanı koru.
 
 ## Fiziksel cihaz kontrolü
 
 - [ ] Modeli önceden telefona al. Uçak modunda ilk açılışta izin isteyen gereksiz ekran olmamalı.
-- [ ] Yanlış dosya, yarım GGUF, yetersiz alan ve desteklenmeyen şablon hatasını kontrol et.
+- [ ] Yanlış dosya, yarım GGUF ve yetersiz alan hatalarını kontrol et. Şablonsuz bir sohbet modelinde uygun biçime geçişi dene.
 - [ ] Türkçe karakterler ve emojiler bölünmeden görünmeli. Arka arkaya iki soru ve bir takip sorusu gönder.
 - [ ] Üretimi durdurup hemen yeni istek gönder. Eski yanıt yeni mesaja karışmamalı.
 - [ ] Kod modunda girintiyi ve kopyalanan içeriği karşılaştır. Yatay kaydırma ve klavye ile uzun satırları incele.
-- [ ] Ekranı döndür, uygulamayı arka plana al ve aç. İşletim sistemi süreci kapatırsa yeni sohbet başlaması beklenir.
+- [ ] Ekranı döndür, uygulamayı arka plana al ve aç. İşletim sistemi süreci kapatırsa yeni sohbet açılmalı ve önceki kayıtlar sol menüde kalmalı.
 - [ ] Model seçimini değiştir, uygulamayı yeniden aç ve kopyayı sil. Kaynak dosya korunmalı.
 - [ ] Uçak modunda yalnız yerel sohbet ve içe aktarmayı dene. İndirmeler için INTERNET ve dataSync izinleri kullanılır.
 - [ ] Bildirim izni kabul ve ret durumlarında indirme başlat. Uygulamadan çık, ekranı kilitle, geri dön ve ilerlemeyi denetle. Zorla durdurmayı ayrı kaydet.
@@ -30,6 +30,10 @@ GitHub Actions'ta başarılı çalışmanın **kivrim-arm64-debug** arşivini a�
 - [ ] Düşünme destekli modelde üç modu dene. Kod örneği içindeki etiketlerin korunmasını ve yarım yanıtın sonraki isteğe eklenmemesini denetle.
 - [ ] Sol menüyü sürükle, kapat, karşılama ekranında ilk mesajı gönder. Arka plansız şerit ve başlık sola yerleşmeli.
 
+- [ ] Gemma 4 E2B Q5_K_M ile Otomatik seçimi dene. Birkaç Türkçe mesaj gönder. Şablonu elle Gemma 4 yapıp modeli yeniden yükle. Ayar korunmalı ve diğer modele uygulanmamalı.
+- [ ] İkinci soruyu değiştir, yeni konuşmada sonraki mesajların taşınmadığını ve özgün kaydın korunduğunu denetle. Yanıtı yenile, uygulamayı kapatıp aç. Bir kaydı silince diğerleri kalmalı.
+- [ ] Geçici sohbeti kapatıp aç. Sorular, düşünme metinleri ve yarım yanıtlar geçmişte görünmemeli. Normal sohbetin durdurulan sorusu yanıt olmadan saklanmalı.
+
 ## Canlı testler
 
 Standart birim testleri ağ kullanmaz. GitHub Actions'ta APK paketlendikten sonra herkese açık bir depoda arama, dosya listeleme ve ilk dört bayt denetimi yapılır. Elle başlatılan iş akışı veya commit mesajındaki `[resume-test]` ek denetimleri açar. Bu adımlar harici servise bağlıdır. Başarılı derleme tek başına bunların geçtiğini göstermez.
@@ -37,5 +41,7 @@ Standart birim testleri ağ kullanmaz. GitHub Actions'ta APK paketlendikten sonr
 - `KIVRIM_HUB_OK` arama, liste ve GGUF başlığı doğrulandı.
 - `KIVRIM_RESUME_OK` küçük bir GGUF aktarımı kesildi, kaydedilen bayttan sürdü ve yayıncının SHA-256 değeri eşleşti.
 - `KIVRIM_JNI_OK` Linux üzerinde aynı JNI köprüsü ile model yüklendi, şablon hazırlandı, çıktı üretildi ve bağlam kapatıldı. Yanıtın kalitesi veya Android cihaz hızı ölçülmez.
+
+Aynı commit mesajına `[resume-test]` ile birlikte `[gemma-test]` eklemek 3,62 GB ek indirme başlatır. Bu yalnızca test çalışmasında gerçekleşir. `KIVRIM_GEMMA_FILE` tam dosya ve yayıncı özeti kontrolünü, `KIVRIM_GEMMA_OK` ise Gemma 4 E2B Turkish Legal QA v4 Q5_K_M ile ilk üretim, takip isteğinin hazırlanması ve elle seçilen Gemma 4 düşünme başlangıcını doğrular. Yanıt içeriği loglanmaz.
 
 İndirme deneyi geçici dosyayı siler. Model ağırlıkları depoya ve APK’ya konmaz.
