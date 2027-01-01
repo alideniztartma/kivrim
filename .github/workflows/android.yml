@@ -36,9 +36,9 @@ jobs:
       - name: Android unit and interface tests
         run: |
           set -o pipefail
-          if ! gradle --no-daemon testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/tests.log"; then
+          if ! ANDROID_TEST_REPO=https://maven-central.storage-download.googleapis.com/maven2 gradle --no-daemon testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/tests.log"; then
             grep -Eq 'HTTP response code: (429|5[0-9]{2})|Failed to fetch maven artifact' "$RUNNER_TEMP/tests.log" || exit 1
-            ANDROID_TEST_REPO=https://maven-central.storage-download.googleapis.com/maven2 gradle --no-daemon testDebugUnitTest
+            gradle --no-daemon testDebugUnitTest
           fi
           python3 - <<'PYTEST'
           from pathlib import Path

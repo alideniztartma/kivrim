@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
@@ -19,6 +20,7 @@ internal fun ProfileSheet(ui:Screen,close:()->Unit,save:(ModelProfile)->Unit) {
     var draft by remember(ui.active) { mutableStateOf(ui.profile) }
     ModalBottomSheet(onDismissRequest=close,containerColor=Base,
         sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
+        val focus=LocalFocusManager.current
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
             .padding(start=20.dp,end=20.dp,bottom=20.dp)) {
             Text("Model ayarları",fontFamily=KivrimTitle,fontWeight=FontWeight.Bold,fontSize=25.sp)
@@ -36,7 +38,7 @@ internal fun ProfileSheet(ui:Screen,close:()->Unit,save:(ModelProfile)->Unit) {
             }
             Text("Düşünme düzeyi",fontWeight=FontWeight.SemiBold)
             Column(Modifier.selectableGroup()) { Thinking.entries.forEach { mode ->
-                Row(Modifier.fillMaxWidth().selectable(selected=draft.mode==mode,role=Role.RadioButton,onClick={draft=draft.copy(mode=mode)}).heightIn(min=48.dp),
+                Row(Modifier.fillMaxWidth().selectable(selected=draft.mode==mode,role=Role.RadioButton,onClick={focus.clearFocus(); draft=draft.copy(mode=mode)}).heightIn(min=48.dp),
                     verticalAlignment=Alignment.CenterVertically) {
                     RadioButton(selected=draft.mode==mode,onClick=null,modifier=Modifier.padding(end=12.dp))
                     Text(mode.title,modifier=Modifier.weight(1f))
