@@ -12,8 +12,13 @@ android {
         applicationId = "me.alideniz.kivrim"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.0-dev"
+        versionCode = 6
+        versionName = "0.4.1"
+        if(providers.gradleProperty("kivrimPreview").orNull=="true") {
+            applicationId = "me.alideniz.kivrim.preview"
+            resValue("string","preview_name","Kıvrım Beta")
+            manifestPlaceholders["launcherName"]="@string/preview_name"
+        } else manifestPlaceholders["launcherName"]="@string/app_name"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_shared", "-DCMAKE_BUILD_TYPE=Release") }

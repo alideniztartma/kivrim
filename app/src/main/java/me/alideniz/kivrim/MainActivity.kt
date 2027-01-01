@@ -88,6 +88,13 @@ private fun Conversation(vm: ChatModel) {
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { vm.load(it) }
     }
+    var backupDialog by rememberSaveable { mutableStateOf(false) }
+    val backupOut=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+        if(it!=null) vm.backup(it,false)
+    }
+    val backupIn=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
+        if(it!=null) vm.backup(it,true)
+    }
     fun choose() = picker.launch(arrayOf("*/*"))
     var performance by remember { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf(false) }
@@ -162,6 +169,11 @@ private fun Conversation(vm: ChatModel) {
                         closeDrawer(); performance=true
                     },badge={Text(ui.performance.device,color=Mint,fontSize=13.sp)})
                 }
+                }
+                if(!waiting && !writing) item {
+                    NavigationDrawerItem(label={Text("Sohbet yedeği")},selected=false,onClick={
+                        closeDrawer(); backupDialog=true
+                    })
                 }
                 chatList(chats,ui.chatId,!writing && !waiting,open={ id ->
                     navigate(Destination(id=id))
@@ -300,6 +312,15 @@ private fun Conversation(vm: ChatModel) {
         }
     }
     }
+    if(backupDialog) AlertDialog(onDismissRequest={backupDialog=false},
+        title={Text("Sohbet yedeği")},
+        text={Text("Kayıtlı sohbetler şifresiz bir JSON dosyasına yazılır. Geçici sohbetler, düşünme metinleri ve modeller dahil edilmez. İçe aktarırken mevcut sohbetlerin üzerine yazılmaz.")},
+        confirmButton={TextButton(enabled=chats.isNotEmpty(),onClick={
+            backupDialog=false; backupOut.launch("Kivrim-sohbetler.json")
+        }) { Text("Dışa aktar") }},
+        dismissButton={TextButton(onClick={
+            backupDialog=false; backupIn.launch(arrayOf("application/json","text/*","application/octet-stream"))
+        }) { Text("İçe aktar") }})
     pending?.let { destination ->
         AlertDialog(onDismissRequest={pending=null},title={Text("Geçici sohbet kapatılsın mı?")},
             text={Text("Mesajlar kaydedilmeyecek. Bu konuşmayı geri getiremezsin.")},

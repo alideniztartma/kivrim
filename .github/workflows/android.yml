@@ -35,12 +35,30 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;28.1.13356709" "cmake;3.22.1"
       - name: Android unit and interface tests
         run: gradle --no-daemon testDebugUnitTest
-      - name: Debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Unsigned release APK
+        run: gradle --no-daemon assembleRelease -PkivrimPreview=${{ contains(github.event.head_commit.message, '[preview]') }}
+      - name: Prepare local signing dependency
+        if: contains(github.event.head_commit.message, '[sign-tool]')
+        run: |
+          set -eu
+          mkdir -p build/offline
+          url=https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.9.2/apksig-8.9.2.jar
+          curl --fail --retry 3 -L "$url" -o build/offline/apksig.jar
+          cached=$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig" -name 'apksig-8.9.2.jar' -print -quit || true)
+          if [ -n "$cached" ]; then cmp build/offline/apksig.jar "$cached"; fi
+          sha256sum build/offline/apksig.jar
+          cp /usr/share/common-licenses/Apache-2.0 build/offline/LICENSE
+          echo "Android Open Source Project · com.android.tools.build:apksig:8.9.2 · $url" >build/offline/NOTICE
+      - uses: actions/upload-artifact@v4
+        if: contains(github.event.head_commit.message, '[sign-tool]')
+        with:
+          name: apksig-offline
+          path: build/offline/
+          retention-days: 2
       - uses: actions/upload-artifact@v4
         with:
-          name: kivrim-arm64-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: kivrim-arm64-unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

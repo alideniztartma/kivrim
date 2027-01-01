@@ -225,6 +225,32 @@ class ChatModel(private val app: Application) : AndroidViewModel(app) {
         data.update { it.copy(chatId=null,title="",temporary=temporary,turns=emptyList(),stats=null,error=null) }
     }
 
+    fun backup(uri:Uri,restore:Boolean) {
+        val before=data.value
+        if(!before.idle()) return
+        data.value=before.copy(stage=Stage.LOADING,name=if(restore) "Yedek okunuyor" else "Yedek hazırlanıyor")
+        viewModelScope.launch {
+            val message=withContext(worker) {
+                try {
+                    if(restore) {
+                        val n=checkNotNull(app.contentResolver.openInputStream(uri)).use(archive::importFrom)
+                        index.value=archive.list()
+                        if(n==0) "Eklenecek yeni sohbet yok." else "$n sohbet içe aktarıldı."
+                    } else {
+                        val n=checkNotNull(app.contentResolver.openOutputStream(uri,"wt")).use(archive::exportTo)
+                        "$n sohbet yedeklendi."
+                    }
+                } catch(e:Exception) {
+                    if(e.message=="large") "Yedek boyutu 8 MiB sınırını aşıyor."
+                    else if(restore) "Yedek okunamadı. Kıvrım JSON dosyasını kontrol et."
+                    else "Yedek yazılamadı. Konumu ve boş alanı kontrol et."
+                }
+            }
+            data.value=before
+            android.widget.Toast.makeText(app,message,android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
     fun openChat(id:String) {
         val before=data.value
         if(!before.idle() || before.chatId==id) return
